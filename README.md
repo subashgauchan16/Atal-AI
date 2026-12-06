@@ -54,7 +54,7 @@ Then open http://localhost:8000.
 
 ## Licence
 
-Apache License 2.0. See [LICENSE](LICENSE).
+**Proprietary. All rights reserved.** This code is publicly viewable for demonstration only. No licence is granted: nothing here may be copied, reused, modified, hosted or distributed without written permission. See [LICENSE](LICENSE).
 
 ---
 
