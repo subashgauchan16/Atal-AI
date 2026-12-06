@@ -1,0 +1,144 @@
+/* Resolute AI design tokens — premium evolution.
+   PRINCIPLE  quiet luxury, institutional precision, evidence before appearance
+   GROUND     near-black with a warm graphite cast; surfaces step up in small tonal moves
+   ACCENT     champagne gold for the one important action and the active place; never as fill
+   ANALYSIS   muted indigo for charts and evidence that is not a price move
+   PRICE      restrained green and red, always paired with ▲ ▼ or a sign, never colour alone
+   TYPE       Red Hat Display for headings and figures, Red Hat Text for reading, Mukta for Devanagari;
+              tabular figures for money; mono only for code and keys
+   RHYTHM     4-px spacing scale; radii 2 / 6 / 10 / 14; hairline rules before boxes
+   MOTION     slow, small and optional: 120 / 220 / 420 ms; ambient loops respect reduced motion
+   BREAKS     phone < 760, tablet 760–1100, desktop > 1100 (mobile first) */
+
+:root {
+  color-scheme: dark;
+
+  /* ground and surfaces */
+  --bg: #070706;
+  --bg-2: #0b0a09;
+  --panel: #0f0e0c;
+  --panel-2: #14130f;
+  --panel-3: #1b1915;
+  --hover: #171512;
+  --press: #1f1c17;
+
+  /* hairlines */
+  --line: #1d1b17;
+  --line-2: #29261f;
+  --line-3: #3a362d;
+
+  /* ink */
+  --ink: #efebe2;
+  --ink-2: #c3bfb4;
+  --ink-3: #8f8b80;
+  --ink-4: #636058;
+
+  /* champagne gold */
+  --gilt: #cdae74;
+  --gilt-2: #e6d2a4;
+  --gilt-3: #9c8253;
+  --gilt-ink: #17130b;
+  --gilt-wash: rgba(205, 174, 116, 0.08);
+  --gilt-line: rgba(205, 174, 116, 0.32);
+  --gilt-hair: linear-gradient(90deg, transparent, rgba(205, 174, 116, .55), transparent);
+
+  /* analysis */
+  --idx: #8794d4;
+  --idx-2: #b4bde8;
+  --idx-wash: rgba(135, 148, 212, 0.1);
+
+  /* states */
+  --up: #4cb889;
+  --up-wash: rgba(76, 184, 137, 0.1);
+  --down: #e06666;
+  --down-wash: rgba(224, 102, 102, 0.1);
+  --warn: #d9a352;
+  --warn-wash: rgba(217, 163, 82, 0.09);
+  --info: #86a6d6;
+  --info-wash: rgba(134, 166, 214, 0.09);
+  --proto: #a99ad6;
+  --proto-wash: rgba(169, 154, 214, 0.1);
+
+  /* data provenance */
+  --ds-live: var(--up);
+  --ds-delayed: var(--warn);
+  --ds-sim: var(--proto);
+  --ds-none: var(--ink-4);
+
+  /* evidence */
+  --ev-computed: var(--up);
+  --ev-interp: var(--idx);
+  --ev-hypo: var(--warn);
+  --ev-est: var(--gilt);
+
+  /* type */
+  --sans: "Red Hat Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Red Hat Display", "Red Hat Text", system-ui, sans-serif;
+  --num: "Red Hat Display", "Red Hat Text", system-ui, sans-serif;
+  --deva: "Mukta", "Noto Sans Devanagari", sans-serif;
+  /* --mono now names the figures face (proportional, tabular digits); --code is the true monospace */
+  --mono: "Red Hat Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --code: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --t-10: 10.5px;
+  --t-11: 11.5px;
+  --t-12: 12.5px;
+  --t-13: 13.5px;
+  --t-14: 14.5px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-28: clamp(24px, 2.6vw, 30px);
+  --t-40: clamp(30px, 3.6vw, 42px);
+  --track-tight: -0.025em;
+  --track-caps: 0.09em;
+
+  /* space */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px;
+
+  /* radii */
+  --r-2: 2px;
+  --r-4: 4px;
+  --r-6: 6px;
+  --r-8: 8px;
+  --r-10: 10px;
+  --r-14: 14px;
+
+  /* icons */
+  --ic-s: 14px; --ic-m: 16px; --ic-l: 20px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.15, 1);
+  --fast: 120ms;
+  --med: 220ms;
+  --slow: 420ms;
+
+  /* charts */
+  --ch-grid: rgba(239, 235, 226, 0.06);
+  --ch-axis: var(--ink-4);
+  --ch-line: var(--idx);
+  --ch-base: rgba(239, 235, 226, 0.18);
+
+  /* layout */
+  --side-w: 256px;
+  --rail-w: 300px;
+  --top-h: 52px;
+  --read: 760px;
+  --focus: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--gilt);
+  --pop: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ═════ Springs ═════
+   Real damped-spring curves (stiffness/damping simulated, sampled into linear()), with cubic-bezier
+   fallbacks for browsers without linear(). Pair each with its duration token. */
+:root {
+  --sp: cubic-bezier(.34, 1.25, .64, 1); --sp-d: 687ms;
+  --sp-snappy: cubic-bezier(.3, 1.15, .6, 1); --sp-snappy-d: 465ms;
+  --sp-sheet: cubic-bezier(.32, 1.1, .6, 1); --sp-sheet-d: 600ms;
+  --sp-bounce: cubic-bezier(.34, 1.56, .64, 1); --sp-bounce-d: 933ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --sp: linear(0, 0.042, 0.1288, 0.2418, 0.3783, 0.5019, 0.6174, 0.7202, 0.816, 0.8866, 0.9421, 0.9874, 1.016, 1.0347, 1.0455, 1.0503, 1.0501, 1.0469, 1.0418, 1.0351, 1.0288, 1.0226, 1.0165, 1.0117, 1.0077, 1.0044, 1.0017, 0.9999, 0.9987, 0.998, 0.9975, 0.9974, 0.9975, 0.9978, 0.998, 0.9984, 0.9987, 0.999, 0.9993, 0.9995, 1); --sp-snappy: linear(0, 0.0291, 0.0951, 0.1825, 0.2799, 0.3792, 0.4752, 0.5641, 0.6443, 0.7146, 0.7751, 0.8261, 0.8684, 0.9029, 0.9304, 0.9521, 0.9688, 0.9814, 0.9907, 0.9973, 1.0018, 1.0044, 1.0063, 1.0072, 1.0075, 1.0073, 1.0068, 1.0062, 1.0055, 1.0047, 1.004, 1.0033, 1.0027, 1.0022, 1.0017, 1.0013, 1.001, 1.0008, 1.0005, 1.0004, 1); --sp-sheet: linear(0, 0.0267, 0.0887, 0.1716, 0.2648, 0.3607, 0.454, 0.5414, 0.6208, 0.6913, 0.7526, 0.805, 0.849, 0.8853, 0.9149, 0.9387, 0.9574, 0.9719, 0.9829, 0.991, 0.9969, 1.001, 1.0037, 1.0053, 1.0062, 1.0065, 1.0064, 1.006, 1.0055, 1.0049, 1.0043, 1.0037, 1.0031, 1.0026, 1.0021, 1.0017, 1.0014, 1.0011, 1.0008, 1.0006, 1); --sp-bounce: linear(0, 0.077, 0.2553, 0.4786, 0.7025, 0.8963, 1.0431, 1.1378, 1.184, 1.1906, 1.1692, 1.1315, 1.0878, 1.046, 1.0111, 0.9856, 0.9702, 0.9636, 0.9641, 0.9693, 0.977, 0.9855, 0.9932, 0.9994, 1.0038, 1.0062, 1.0071, 1.0067, 1.0055, 1.004, 1.0024, 1.0009, 0.9998, 0.9991, 0.9987, 0.9986, 0.9988, 0.999, 0.9993, 0.9996, 1); }
+}

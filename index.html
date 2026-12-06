@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resolute AI</title>
+<meta name="description" content="Resolute AI: personal finance with AI built in (prototype: statement-based figures, demo payments).">
+<meta name="theme-color" content="#070706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Resolute AI">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Text:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&family=Mukta:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/premium.css">
+<link rel="stylesheet" href="assets/css/finance.css">
+<link rel="stylesheet" href="assets/css/mobile.css">
+</head>
+<body>
+<div class="app" id="app" data-side="full" data-drawer="closed">
+  <aside class="side" id="side" aria-label="Navigation"></aside>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <main class="canvas" id="canvas"></main>
+  </div>
+</div>
+<div class="scrim" id="scrimSide" hidden></div>
+<div class="scrim" id="scrimCtx" hidden></div>
+<aside class="ctx" id="ctx" aria-label="Sources, run details and checks"></aside>
+<div id="layer"></div>
+<div id="boot" aria-hidden="true"><div class="boot-in"><img src="assets/brand/emblem-256.png" width="128" height="128" alt=""><span class="boot-cap">Powered by Resolute Quant</span></div></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;color:#ddd">Resolute AI needs JavaScript.</p></noscript>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
