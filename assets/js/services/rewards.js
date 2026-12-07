@@ -2,7 +2,7 @@
 // happen in this app (a completed profile, savings goals, a statement, two-step sign-in), never for
 // trading or for how often anyone trades. Spending them unlocks card design collections.
 import { store } from '../lib/dom.js';
-import { isGuest, displayName, settings } from './account.js';
+import { isGuest, displayName, settings, homeCity } from './account.js';
 import { getFlow, goals } from '../views/cashflow.js';
 
 export const EARN = [
@@ -48,6 +48,11 @@ export const COLLECTIONS = [
     { id: 'gold', name: 'Sunaulo', en: 'golden', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
     { id: 'lapis', name: 'Nilo', en: 'blue', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
     { id: 'ivorym', name: 'Koila', en: 'charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
+  // Cities: one collection per city. A person's home city (given at sign-up) is free; any other city
+  // unlocks with ResPoints. More cities join as their paintings are made, in Nepal and wherever
+  // Resolute runs.
+  { id: 'pokhara', name: 'Pokhara', city: 'Pokhara', country: 'Nepal', sub: 'Phewa lake under the Annapurnas · free if Pokhara is your home city', price: 200, designs: [
+    { id: 'pokhara', name: 'Pokhara', en: 'Phewa lake', art: 'plate', src: 'assets/cards/city-pokhara.webp', c: ['#0d1a24', '#e8c08c', '#05080c'] }] },
   { id: 'monsoon', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, designs: [
     { id: 'teal', name: 'Taal', en: 'lake', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
     { id: 'indigo', name: 'Aakash', en: 'sky', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
@@ -56,7 +61,9 @@ export const COLLECTIONS = [
 /** Every design with its collection attached, in carousel order. */
 export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, col: c })));
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
-export const unlocked = (col) => col.price === 0 || store.get('unlocked', []).includes(col.id);
+/** A city's card is free for someone whose home city it is. */
+export const isHomeCity = (col) => !!col.city && col.city.toLowerCase() === homeCity().toLowerCase();
+export const unlocked = (col) => col.price === 0 || isHomeCity(col) || store.get('unlocked', []).includes(col.id);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
 export const chosen = () => store.get('carddesign', 'gaun');
 export const choose = (id) => store.set('carddesign', id);

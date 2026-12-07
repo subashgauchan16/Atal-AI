@@ -197,7 +197,7 @@
 .cd-l h1 { margin: 4px 0 0; font: 700 28px/1.1 var(--display); letter-spacing: -0.025em; }
 .cd-l p { margin: 0; font-size: var(--t-13); color: var(--ink-3); } .cd-l p b { color: var(--gilt-2); font-weight: 600; }
 /* the drum: always a card either side of the centre, and the far cards fade out rather than being cut off */
-.cd-stage { position: relative; height: calc(var(--cw) / 1.586 + 70px); margin: 4px -16px 0; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
+.cd-stage { position: relative; isolation: isolate; height: calc(var(--cw) / 1.586 + 70px); margin: 4px -16px 0; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
 .cd-stage::before, .cd-stage::after { content: ""; position: absolute; top: 0; bottom: 0; width: 13%; z-index: 200; pointer-events: none; }
 .cd-stage::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
 .cd-stage::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }

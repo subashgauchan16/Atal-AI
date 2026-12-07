@@ -37,12 +37,17 @@ const brand = () => `<aside class="au-brand" aria-hidden="true">
     <p class="au-by">Powered by the RQ models from Resolute Quant</p>
   </aside>`;
 
-const field = ({ id, label, type = 'text', auto, value = '', hint = '', extra = '' }) => `<div class="field">
+const field = ({ id, label, type = 'text', auto, value = '', hint = '', extra = '', list = '' }) => `<div class="field">
     <label for="${id}">${label}</label>
-    <div class="au-inp">${`<input class="input" id="${id}" name="${id}" type="${type}" autocomplete="${auto}" value="${esc(value)}" ${hint ? `aria-describedby="${id}-h"` : ''} spellcheck="false" ${type === 'email' ? 'inputmode="email" autocapitalize="off"' : ''}>`}${type === 'password' ? `<button type="button" class="ib sm au-eye" data-eye="${id}" aria-label="Show password" aria-pressed="false">${icon('eye', 's')}</button>` : ''}</div>
+    <div class="au-inp">${`<input class="input" id="${id}" name="${id}" type="${type}" autocomplete="${auto}" value="${esc(value)}" ${list ? `list="${list}"` : ''} ${hint ? `aria-describedby="${id}-h"` : ''} spellcheck="false" ${type === 'email' ? 'inputmode="email" autocapitalize="off"' : ''}>`}${type === 'password' ? `<button type="button" class="ib sm au-eye" data-eye="${id}" aria-label="Show password" aria-pressed="false">${icon('eye', 's')}</button>` : ''}</div>
     ${extra}
     <div class="au-err" id="${id}-e" role="alert"></div>${hint ? `<div class="au-hint" id="${id}-h">${hint}</div>` : ''}
   </div>`;
+
+// Suggestions for the home-city field: cities in Nepal and the UK, where Resolute starts. Any city can
+// be typed; only cities with a card design unlock one.
+const CITIES = ['Kathmandu', 'Pokhara', 'Lalitpur', 'Bhaktapur', 'Biratnagar', 'Bharatpur', 'Birgunj', 'Butwal', 'Dharan', 'Itahari', 'Hetauda', 'Janakpur', 'Nepalgunj', 'Dhangadhi',
+  'London', 'Manchester', 'Birmingham', 'Leeds', 'Liverpool', 'Bristol', 'Reading', 'Aldershot', 'Glasgow', 'Edinburgh', 'Cardiff', 'Belfast'];
 
 const note = `<p class="au-note">${icon('flask', 's')}<span>Prototype: there is no account server yet. Passwords and codes are checked for format only and are never stored or sent.</span></p>`;
 
@@ -62,6 +67,8 @@ function view() {
     <form class="au-form" data-form="signup" novalidate>
       ${field({ id: 'name', label: 'Full name', auto: 'name' })}
       ${field({ id: 'email', label: 'Email', type: 'email', auto: 'email', value: lastEmail })}
+      ${field({ id: 'city', label: 'Home city (optional)', auto: 'address-level2', list: 'au-cities', hint: 'Your home city’s card design is free. Other cities unlock with ResPoints.' })}
+      <datalist id="au-cities">${CITIES.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
       ${field({ id: 'password', label: 'Password', type: 'password', auto: 'new-password', hint: 'At least 12 characters. A short phrase is easier to remember.', extra: '<div class="au-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="au-strength" id="pwS" aria-live="polite"></div>' })}
       <label class="au-check"><input type="checkbox" name="terms"><span>I agree to the <button type="button" class="au-link" data-act="terms">Terms</button> and <button type="button" class="au-link" data-act="terms">Privacy Policy</button>.</span></label>
       <label class="au-check"><input type="checkbox" name="advice"><span>I understand Resolute AI gives research and education, not personal financial advice.</span></label>
@@ -136,7 +143,8 @@ function onSubmit(ev) {
     const c = host.querySelector('#checks-e'); c.textContent = terms && advice ? '' : 'Tick both boxes to continue.';
     if (!ok || !terms || !advice) { (host.querySelector('[aria-invalid="true"]') || host.querySelector('[name="terms"]'))?.focus(); return; }
     lastEmail = email;
-    busy(go, 'Creating account…', () => { createAccount({ name, email }); finish(`Welcome to Resolute AI, ${name.split(/\s+/)[0]}`); });
+    const city = val('city');
+    busy(go, 'Creating account…', () => { createAccount({ name, email, city }); finish(`Welcome to Resolute AI, ${name.split(/\s+/)[0]}`); });
   }
   if (f === 'sso') {
     const email = val('email');

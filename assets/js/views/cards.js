@@ -12,7 +12,7 @@
 // they are never described as payments made with this card.
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
-import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance } from '../services/rewards.js';
+import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, isHomeCity } from '../services/rewards.js';
 import { cardState, setCard, cardRows, cardSpend, LIMITS, CONTROLS } from '../services/cards.js';
 import { cardHTML, setFrozen, setDetails, setLocked } from '../ui/cardart.js';
 import { attachLight, setStreak, REST } from '../ui/cardlight.js';
@@ -197,7 +197,7 @@ function studio(root, arg) {
     <div class="cd-acts"></div>
     <p class="cd-note">${icon('info', 's')}Designs for a demonstration card. No card has been issued, and the back shows placeholders, never a real number.</p>
     <section class="cd-gal" aria-labelledby="galT"><h2 id="galT">Collections</h2>
-      ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-p ${unlocked(c) ? (c.price ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
+      ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
         <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${cardHTML(d, { label: false, lite: true })}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}
     </section>
   </div>`;
@@ -257,7 +257,7 @@ function studio(root, arg) {
     cancel = springTo({ from: x, to: t, v, k: 230, c: 24, onUpdate: (n) => { x = n; paint(); }, onDone: () => { busy = false; x = mod(x); paint(); } });
   };
   const head = () => {
-    const d = ALL[idx], c = d.col, txt = `<h1>${esc(c.name)}</h1><p>${esc(c.sub)} · <b>${c.price === 0 ? 'Free' : unlocked(c) ? 'Unlocked' : `Unlock collection for ${c.price} ResPoints`}</b></p>`;
+    const d = ALL[idx], c = d.col, txt = `<h1>${esc(c.name)}</h1><p>${esc(c.sub)} · <b>${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `Unlock collection for ${c.price} ResPoints`}</b></p>`;
     const [a, b] = root.querySelectorAll('.cd-l'), on = a.classList.contains('on') ? a : b, off = on === a ? b : a;
     if (lastCol === c.id) { on.innerHTML = txt; return; }
     lastCol = c.id; off.innerHTML = txt; off.classList.add('on'); on.classList.remove('on');
