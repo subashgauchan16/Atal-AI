@@ -17,7 +17,7 @@
 // COLLECTIONS  (services/rewards.js lists the designs; this file draws them)
 //   Mandala   fine gold linework on matte black or charcoal, the Resolute emblem at its centre.
 //             Geometry only: petals, rings, beads. No script, syllables or religious symbols.
-//   Himal     a Himalayan peak above cloud. A flat plate (assets/cards/himal-*.webp); swap the file
+//   Himal     Sagarmatha at four hours of the day. A flat plate (assets/cards/himal-*.webp); swap the file
 //             to change the picture. No mandala, flags or buildings.
 //   Dhaka     a woven band in the manner of dhaka cloth, stitch by stitch, on a linen ground.
 //   Monsoon   fluid colour (unchanged).

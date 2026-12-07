@@ -39,7 +39,7 @@ function manage(root) {
   root.innerHTML = `<div class="page cards-pg cm">
     <section class="cm-hero" aria-labelledby="cmH">
       <div class="cm-stage${st.frozen ? ' ice' : ''}" data-stage tabindex="0" role="button">${cardHTML(d, { label: false, live: true, frozen: st.frozen })}</div>
-      <div class="cm-id"><h1 id="cmH">${esc(d.name)}</h1><p>${esc(d.col.name)} collection · virtual</p><div class="cm-tags" data-tags></div></div>
+      <div class="cm-id"><h1 id="cmH">${esc(d.name)}</h1><p>${d.en ? `${esc(d.en)} · ` : ''}${esc(d.col.name)} collection · virtual</p><div class="cm-tags" data-tags></div></div>
       <div class="qx cm-acts" role="group" aria-label="Card actions" data-acts></div>
       <p class="cm-note">${icon('info', 's')}<span>Demonstration card. No card has been issued, so freezing, limits and controls here are simulated and saved only in this browser.</span></p>
     </section>
@@ -264,7 +264,7 @@ function studio(root, arg) {
   };
   const actions = () => {
     const d = ALL[idx], c = d.col, inUse = chosen() === d.id;
-    root.querySelector('.cd-acts').innerHTML = `<div class="cd-name"><b>${esc(d.name)}</b>${inUse ? '<span class="tag ok">In use</span>' : ''}</div>
+    root.querySelector('.cd-acts').innerHTML = `<div class="cd-name"><b>${esc(d.name)}</b>${d.en ? `<small>${esc(d.en)}</small>` : ''}${inUse ? '<span class="tag ok">In use</span>' : ''}</div>
       <div class="cd-btns"><button class="btn lg" data-flip>${icon('refresh', 's')}${flipped ? 'Show front' : 'Show back'}</button>
       ${unlocked(c) ? (inUse ? '<a class="btn lg gilt" href="#cards" data-back>Back to your card</a>' : '<button class="btn lg gilt" data-use>Use this design</button>') : `<button class="btn lg gilt" data-unlock aria-label="Unlock the ${esc(c.name)} collection for ${c.price} ResPoints">${icon('lock', 's')}Unlock · ${c.price} pts</button>`}</div>`;
   };

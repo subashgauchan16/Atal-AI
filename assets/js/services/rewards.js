@@ -28,31 +28,33 @@ export function spend(n) { if (balance() < n) return false; store.set('pts_spent
 //   Himal    art 'plate': a flat picture file in assets/cards. Replace the file to change the scene.
 //   Dhaka    art 'dhaka': [ground, gold thread, dark thread, bright thread]
 //   Mandala  art 'mandala': [ground, metal, metal in shade]
-// Design ids are what a person's choice is saved under, so they stay as they were.
+// Design ids are what a person's choice is saved under, so they stay as they were. Names are Nepali,
+// written in English letters; `en` is the meaning, shown beside the name.
 export const COLLECTIONS = [
-  { id: 'himal', name: 'Himal', sub: 'A Himalayan peak at three hours of the day', price: 0, designs: [
-    { id: 'dawn', name: 'Dawn', art: 'plate', src: 'assets/cards/himal-dawn.webp', c: ['#0d1630', '#d8b06a', '#060912'] },
-    { id: 'night', name: 'Night', art: 'plate', src: 'assets/cards/himal-night.webp', c: ['#0a1230', '#9fb4e0', '#04060f'] },
-    { id: 'glacier', name: 'Glacier', art: 'plate', src: 'assets/cards/himal-glacier.webp', c: ['#16222e', '#c2d2de', '#0a1016'] }] },
+  { id: 'himal', name: 'Himal', sub: 'Sagarmatha at four hours of the day', price: 0, designs: [
+    { id: 'sagarmatha', name: 'Sagarmatha', en: 'Everest at last light', art: 'plate', src: 'assets/cards/himal-sagarmatha.webp', c: ['#1a1226', '#e0b070', '#08060d'] },
+    { id: 'dawn', name: 'Bihani', en: 'first light', art: 'plate', src: 'assets/cards/himal-dawn.webp', c: ['#141a30', '#e2c2b0', '#070912'] },
+    { id: 'night', name: 'Raat', en: 'night', art: 'plate', src: 'assets/cards/himal-night.webp', c: ['#0a1230', '#9fb4e0', '#04060f'] },
+    { id: 'glacier', name: 'Hiun', en: 'snow', art: 'plate', src: 'assets/cards/himal-glacier.webp', c: ['#16222e', '#c2d2de', '#0a1016'] }] },
   { id: 'dhaka', name: 'Dhaka', sub: 'Woven in the manner of Nepal’s dhaka cloth', price: 0, designs: [
-    { id: 'crimson', name: 'Crimson', art: 'dhaka', c: ['#5c1119', '#c9a45e', '#1b0a0c', '#a5262f'] },
-    { id: 'ivory', name: 'Burgundy', art: 'dhaka', c: ['#33101b', '#c9a45e', '#12080b', '#7d2334'] },
-    { id: 'graphite', name: 'Graphite', art: 'dhaka', c: ['#161514', '#cdae74', '#2d2a27', '#7b1d25'] }] },
+    { id: 'crimson', name: 'Rato', en: 'red', art: 'dhaka', c: ['#5c1119', '#c9a45e', '#1b0a0c', '#a5262f'] },
+    { id: 'ivory', name: 'Lalupate', en: 'poinsettia red', art: 'dhaka', c: ['#33101b', '#c9a45e', '#12080b', '#7d2334'] },
+    { id: 'graphite', name: 'Kalo', en: 'black', art: 'dhaka', c: ['#161514', '#cdae74', '#2d2a27', '#7b1d25'] }] },
   { id: 'mandala', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine gold line', price: 500, designs: [
-    { id: 'gold', name: 'Gold on black', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
-    { id: 'lapis', name: 'Lapis', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
-    { id: 'ivorym', name: 'Charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
-  { id: 'monsoon', name: 'Monsoon', sub: 'Fluid colour, like rain over the valley', price: 300, designs: [
-    { id: 'teal', name: 'Teal', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
-    { id: 'indigo', name: 'Indigo', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
-    { id: 'ember', name: 'Ember', art: 'fluid', c: ['#2a0f0a', '#e0633a', '#ffcf7a'] }] },
+    { id: 'gold', name: 'Sunaulo', en: 'golden', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
+    { id: 'lapis', name: 'Nilo', en: 'blue', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
+    { id: 'ivorym', name: 'Koila', en: 'charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
+  { id: 'monsoon', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, designs: [
+    { id: 'teal', name: 'Taal', en: 'lake', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
+    { id: 'indigo', name: 'Aakash', en: 'sky', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
+    { id: 'ember', name: 'Aago', en: 'fire', art: 'fluid', c: ['#2a0f0a', '#e0633a', '#ffcf7a'] }] },
 ];
 /** Every design with its collection attached, in carousel order. */
 export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, col: c })));
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
 export const unlocked = (col) => col.price === 0 || store.get('unlocked', []).includes(col.id);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
-export const chosen = () => store.get('carddesign', 'dawn');
+export const chosen = () => store.get('carddesign', 'sagarmatha');
 export const choose = (id) => store.set('carddesign', id);
 
 // ── Sample partner offers: invented merchants with monogram logos, no real companies ──

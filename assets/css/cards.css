@@ -212,7 +212,7 @@
 .cd-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-3); transition: transform var(--sp-snappy-d) var(--sp-snappy), background-color .2s; }
 .cd-dots i.on { background: var(--gilt); transform: scaleX(2.2); }
 .cd-acts { display: grid; gap: 10px; margin: 16px auto 0; max-width: 520px; }
-.cd-name { display: flex; align-items: center; justify-content: center; gap: 8px; } .cd-name b { font: 700 var(--t-16) var(--display); }
+.cd-name { display: flex; align-items: baseline; justify-content: center; gap: 8px; } .cd-name b { font: 700 var(--t-16) var(--display); } .cd-name small { font-size: var(--t-12); color: var(--ink-4); }
 .cd-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cd-note { display: flex; gap: 6px; justify-content: center; margin: 12px 0 0; font-size: var(--t-11); color: var(--ink-4); text-align: center; }
 .cd-gal { margin-top: 26px; }
