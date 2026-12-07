@@ -31,6 +31,10 @@ export function spend(n) { if (balance() < n) return false; store.set('pts_spent
 // Design ids are what a person's choice is saved under, so they stay as they were. Names are Nepali,
 // written in English letters; `en` is the meaning, shown beside the name.
 export const COLLECTIONS = [
+  // Gaun: a painted Nepali hill village under the Himal. AI-generated in Canva from the project's own
+  // brief, then cropped to the card and given a black fade from the left in code.
+  { id: 'gaun', name: 'Gaun', sub: 'Village life under the Himal', price: 0, designs: [
+    { id: 'gaun', name: 'Gaun', en: 'village', art: 'plate', src: 'assets/cards/gaun-village.webp', c: ['#0b0a08', '#e3b46a', '#050404'] }] },
   { id: 'himal', name: 'Himal', sub: 'Sagarmatha at four hours of the day', price: 0, designs: [
     { id: 'sagarmatha', name: 'Sagarmatha', en: 'Everest at last light', art: 'plate', src: 'assets/cards/himal-sagarmatha.webp', c: ['#1a1226', '#e0b070', '#08060d'] },
     { id: 'dawn', name: 'Bihani', en: 'first light', art: 'plate', src: 'assets/cards/himal-dawn.webp', c: ['#141a30', '#e2c2b0', '#070912'] },
@@ -54,7 +58,7 @@ export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, 
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
 export const unlocked = (col) => col.price === 0 || store.get('unlocked', []).includes(col.id);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
-export const chosen = () => store.get('carddesign', 'sagarmatha');
+export const chosen = () => store.get('carddesign', 'gaun');
 export const choose = (id) => store.set('carddesign', id);
 
 // ── Sample partner offers: invented merchants with monogram logos, no real companies ──
