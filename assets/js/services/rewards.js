@@ -31,8 +31,8 @@ export function spend(n) { if (balance() < n) return false; store.set('pts_spent
 // Design ids are what a person's choice is saved under, so they stay as they were. Names are Nepali,
 // written in English letters; `en` is the meaning, shown beside the name.
 export const COLLECTIONS = [
-  // Gaun: a painted Nepali hill village under the Himal. AI-generated in Canva from the project's own
-  // brief, then cropped to the card and given a black fade from the left in code.
+  // Gaun: a painted Nepali hill village under the Himal. AI-generated in Higgsfield from the project's
+  // own brief, with a black fade from the left, then cropped to the card.
   { id: 'gaun', name: 'Gaun', sub: 'Village life under the Himal', price: 0, designs: [
     { id: 'gaun', name: 'Gaun', en: 'village', art: 'plate', src: 'assets/cards/gaun-village.webp', c: ['#0b0a08', '#e3b46a', '#050404'] }] },
   { id: 'himal', name: 'Himal', sub: 'Sagarmatha at four hours of the day', price: 0, designs: [
@@ -53,6 +53,8 @@ export const COLLECTIONS = [
   // Resolute runs.
   { id: 'pokhara', name: 'Pokhara', city: 'Pokhara', country: 'Nepal', sub: 'Phewa lake under the Annapurnas · free if Pokhara is your home city', price: 200, designs: [
     { id: 'pokhara', name: 'Pokhara', en: 'Phewa lake', art: 'plate', src: 'assets/cards/city-pokhara.webp', c: ['#0d1a24', '#e8c08c', '#05080c'] }] },
+  { id: 'kathmandu', name: 'Kathmandu', city: 'Kathmandu', country: 'Nepal', sub: 'An old Newar lane at golden hour · free if Kathmandu is your home city', price: 200, designs: [
+    { id: 'kathmandu', name: 'Kathmandu', en: 'old Newar lane', art: 'plate', src: 'assets/cards/city-kathmandu.webp', c: ['#1a0e08', '#e7b071', '#080403'] }] },
   { id: 'monsoon', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, designs: [
     { id: 'teal', name: 'Taal', en: 'lake', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
     { id: 'indigo', name: 'Aakash', en: 'sky', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
