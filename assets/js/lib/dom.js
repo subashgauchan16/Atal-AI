@@ -104,6 +104,9 @@ const P = {
   request: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
   addm: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
   info2: '<path d="M12 8h.01M11 12h1v5h1"/><circle cx="12" cy="12" r="9"/>',
+  // card set: freeze, contactless
+  snow: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2M4.3 10.6l3-.9-.6-3.1M19.7 13.4l-3 .9.6 3.1M19.7 10.6l-3-.9.6-3.1M4.3 13.4l3 .9-.6 3.1"/>',
+  nfc: '<path d="M6 9.2a5 5 0 0 1 0 5.6M10 6.4a9.5 9.5 0 0 1 0 11.2M14 3.8a14 14 0 0 1 0 16.4"/>',
 };
 
 export const icon = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.dot}</svg>`;
