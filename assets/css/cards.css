@@ -1,0 +1,277 @@
+/* Resolute AI — the card, the card screen and the design studio.
+
+   THE CARD   a physical object in layers (see ui/cardart.js): shadow · art · grain · furniture · foil ·
+              glare · frost · edge. Light and tilt arrive as five numbers on the card's root:
+              --rx --ry (degrees) and --lx --ly --lit (0 to 1). ui/cardlight.js writes them.
+   MOTION     the app's own springs (--sp, --sp-bounce) for turning and travelling; frost creeps on an
+              ease. Reduced motion: no tilt, a crossfade instead of the turn, frost simply appears.
+   HONESTY    nothing here looks like a payment network's mark, and the wording that says "demo"
+              lives outside the artwork, in the screen around the card. */
+
+@property --fz { syntax: "<number>"; inherits: false; initial-value: 0; }
+/* Light, tilt and dimming change every frame while a card moves. They are not inherited, and
+   ui/cardlight.js writes them only onto the few layers that read them, so a frame restyles those
+   layers instead of every element inside the card. */
+@property --rx { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --ry { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --lx { syntax: "<number>"; inherits: false; initial-value: .28; }
+@property --ly { syntax: "<number>"; inherits: false; initial-value: .16; }
+@property --lit { syntax: "<number>"; inherits: false; initial-value: .55; }
+@property --dk { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+/* ═════ The card ═════ */
+.vc { --vr: 4.4% / 7%;
+  position: relative; aspect-ratio: 400 / 252; perspective: 1000px; border-radius: var(--vr); color: #fff; isolation: isolate; }
+.vc.dark { color: #1b1712; }
+.vc-tilt, .vc-in { position: absolute; inset: 0; transform-style: preserve-3d; }
+.vc-tilt { transform: rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg)); }
+.vc-in { transition: transform var(--sp-bounce-d) var(--sp-bounce); }
+.vc.flipped .vc-in { transform: rotateY(180deg); }
+.vc-f, .vc-b { position: absolute; inset: 0; border-radius: var(--vr); overflow: hidden; isolation: isolate;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  /* the card's own thickness: a lit lip, a dark underside, then the close contact shadow */
+  box-shadow: 0 .5px 0 rgba(255, 255, 255, .1), 0 1.5px 1px rgba(0, 0, 0, .55), 0 9px 20px -9px rgba(0, 0, 0, .7); }
+.vc-b { transform: rotateY(180deg); }
+.vc-art, .vc-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .8s ease-out; }
+
+/* ground shadow: soft, and it slides away from the light as the card tilts */
+.vc-sh { position: absolute; inset: 16% 6% -10%; z-index: -1; border-radius: 50%; pointer-events: none; opacity: .85; will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .7), rgba(0, 0, 0, .34) 52%, transparent);
+  filter: blur(11px); transform: translate(calc(var(--ry) * -1.4px), calc(var(--rx) * 1.2px)); }
+.vc.lite .vc-sh { display: none; }
+.vc.lite .vc-f, .vc.lite .vc-b { box-shadow: 0 .5px 0 rgba(255, 255, 255, .1), 0 1.5px 1px rgba(0, 0, 0, .5), 0 10px 20px -8px rgba(0, 0, 0, .6); }
+
+/* print grain */
+.vc-grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .34; background-size: 160px 160px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* furniture */
+.vc-fx text { fill: currentColor; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.vc-t-wm { font-weight: 700; font-size: 18.5px; letter-spacing: -.01em; }
+.vc-t-wm.sm { font-size: 13px; }
+.vc-t-k { font-weight: 600; font-size: 8.4px; letter-spacing: .22em; opacity: .7; }
+.vc-t-n { font-weight: 600; font-size: 13.2px; letter-spacing: .13em; opacity: .94; }
+.vc-fx text.vc-t-n.sh { fill: #000; opacity: .42; } .vc-fx text.vc-t-n.hi { fill: #fff; opacity: .3; }
+.vc.dark .vc-fx text.vc-t-n.sh { fill: #fff; opacity: .55; } .vc.dark .vc-fx text.vc-t-n.hi { opacity: 0; }
+.vc-nfc { opacity: .8; }
+.vc-tile { fill: #12100c; }
+.vc-seal { fill: rgba(0, 0, 0, .22); stroke: rgba(255, 255, 255, .16); stroke-width: .8; }
+.vc.dark .vc-seal { fill: rgba(255, 255, 255, .4); stroke: rgba(0, 0, 0, .14); }
+.vc-em { fill: none; stroke: currentColor; stroke-width: .9; stroke-linecap: round; opacity: .46; }
+.vc-em.sh { stroke: #000; opacity: .45; } .vc-em.hi { stroke: #fff; opacity: .36; }
+/* the reverse: the same on every design. Light ink on a dark matte ground, whatever the front's ink. */
+.vc-b .vc-fx text { fill: #efe9da; }
+.vc-b .vc-fx text.vc-t-sig { fill: #2b2940; font: 400 22px "Snell Roundhand", "Segoe Script", "Bradley Hand", "Apple Chancery", "Brush Script MT", cursive; font-style: italic; opacity: .82; }
+.vc-b .vc-fx text.vc-t-cvc { fill: #1b1712; font: 700 15px var(--num); letter-spacing: .16em; }
+.vc-t-micro { font-weight: 600; font-size: 6.5px; letter-spacing: .09em; opacity: .78; }
+.vc-t-no { font: 600 21px var(--num); letter-spacing: .1em; transition: fill .3s; }
+.vc-t-exp { font: 600 13.5px var(--num); letter-spacing: .08em; }
+.vc-b .vc-fx text.vc-t-demo { fill: #dcc594; font-weight: 500; font-size: 8.4px; letter-spacing: .02em; opacity: .9; }
+.vc-b .vc-fx text.vc-t-wm { fill: #e6d2a4; font-weight: 500; font-size: 14.5px; letter-spacing: 0; }
+.vc-b .vc-seal { fill: rgba(0, 0, 0, .18); stroke: rgba(226, 201, 141, .22); }
+.vc-b .vc-em { stroke: #e2c98d; opacity: .78; } .vc-b .vc-em.sh { stroke: #000; opacity: .5; } .vc-b .vc-em.hi { stroke: #fff; opacity: .16; }
+.vc.revealed .vc-b .vc-fx text.vc-t-no { fill: var(--gilt-2); }
+
+/* the lock: part of the card's own face, so it goes wherever the card goes */
+.vc-lock { display: none; }
+.vc.locked .vc-lock { display: inline; }
+.vc-lock circle { fill: rgba(10, 9, 8, .8); stroke: rgba(230, 210, 164, .6); stroke-width: .8; }
+.vc-lock g { fill: none; stroke: #ecd9ae; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the three collections: champagne ink, a matte face, a fine gold rim */
+.vc.gold { color: #e8d3a0; }
+.vc.gold .vc-f .vc-t-wm { font-weight: 600; }
+.vc.matte .vc-glare { background:
+    radial-gradient(23.33% 31.67% at 50% 50%, rgba(255, 255, 255, .07), rgba(255, 255, 255, .018) 46%, transparent 70%),
+    linear-gradient(108deg, transparent 42%, rgba(255, 238, 196, .06) 49%, rgba(255, 242, 208, .11) 50%, rgba(255, 238, 196, .045) 51.33%, transparent 59.33%); }
+.vc.matte .vc-glare::after { background: radial-gradient(31.67% 41.67% at 50% 50%, rgba(255, 255, 255, .2), transparent 62%); }
+.vc.matte .vc-grain { opacity: .26; }
+.vc.rim .vc-edge { box-shadow: inset 0 2px 1px -1px rgba(255, 255, 255, .16), inset 0 -2px 1px -1px rgba(0, 0, 0, .45); }
+.vc.rim .vc-edge::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: .92;
+  background: linear-gradient(140deg, #f6e7bd 0%, #c9a55c 22%, #7d6230 48%, #d9bd7c 72%, #f0dfb0 88%, #a88848 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.vc.frozen.rim .vc-edge::before { opacity: .45; }
+
+/* holographic foil, cut to the mandala seal (the masks come from ui/cardart.js) */
+.vc-foil { position: absolute; inset: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  background: linear-gradient(115deg, #f6e6b8 0%, #a5e3d3 17%, #f3c6da 34%, #f8ebc2 50%, #adc7f4 67%, #f6e6b8 84%, #a5e3d3 100%);
+  background-size: 320% 320%; background-position: calc(var(--lx) * 100%) calc(var(--ly) * 100%); opacity: calc(.4 + var(--lit) * .55); }
+
+/* specular highlight: a soft pool under the light and a narrow streak that travels with it.
+   The layer is three times the card's size, drawn once with the light at its centre, and moved with a
+   transform, so following the light never repaints it. The darkening toward the far corner stays put
+   (.vc-edge::after). */
+.vc-glare { position: absolute; left: -100%; top: -100%; width: 300%; height: 300%; pointer-events: none; will-change: transform, opacity;
+  opacity: calc(.3 + var(--lit) * .7);
+  transform: translate(calc((var(--lx) - .5) * 33.333%), calc((var(--ly) - .5) * 33.333%));
+  background:
+    radial-gradient(23.33% 31.67% at 50% 50%, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 46%, transparent 70%),
+    linear-gradient(108deg, transparent 41.33%, rgba(255, 255, 255, .1) 49%, rgba(255, 255, 255, .17) 50%, rgba(255, 255, 255, .08) 51.33%, transparent 60%); }
+.vc-glare::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay;
+  background: radial-gradient(31.67% 41.67% at 50% 50%, rgba(255, 255, 255, .5), transparent 66%); }
+.vc.lite .vc-glare::after { mix-blend-mode: normal; opacity: .3; }
+.vc-edge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: overlay; opacity: .7;
+  background: linear-gradient(to bottom right, transparent 52%, rgba(0, 0, 0, .3)); }
+.vc.lite .vc-edge::after { mix-blend-mode: normal; opacity: .3; }
+.vc.matte .vc-edge::after { background: linear-gradient(to bottom right, transparent 50%, rgba(0, 0, 0, .34)); }
+
+/* edge light */
+.vc-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .44), inset 1px 0 0 rgba(255, 255, 255, .14), inset -1px 0 0 rgba(0, 0, 0, .22), inset 0 -1px 0 rgba(0, 0, 0, .46), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+
+/* frozen: colour drains, and ice creeps in from the edges to the centre */
+.vc-frost { --fz: 0; position: absolute; inset: 0; border-radius: inherit; display: grid; place-items: center; pointer-events: none; opacity: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='252'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045 .16' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.5 0 0 0 -.86'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(ellipse farthest-corner at 50% 50%, rgba(214, 236, 250, .2) 30%, rgba(206, 232, 250, .42) 78%, rgba(236, 248, 255, .78)),
+    linear-gradient(155deg, rgba(226, 242, 253, .3), rgba(150, 190, 220, .16) 48%, rgba(232, 246, 255, .32));
+  box-shadow: inset 0 0 0 1px rgba(236, 248, 255, .5), inset 0 0 18px rgba(226, 244, 255, .4);
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc((1 - var(--fz)) * 100%), #000 calc((1 - var(--fz)) * 100% + 30%));
+  mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc((1 - var(--fz)) * 100%), #000 calc((1 - var(--fz)) * 100% + 30%));
+  transition: --fz .75s ease-in, opacity .25s ease-out .65s; }
+.vc.frozen .vc-frost { --fz: 1.3; opacity: 1; transition: --fz 1.05s cubic-bezier(.25, .6, .2, 1), opacity .15s ease-out; }
+.vc-frost svg { width: 13%; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.55) rotate(-40deg);
+  filter: drop-shadow(0 1px 4px rgba(20, 50, 80, .65)); transition: opacity .2s, transform .3s ease-in; }
+.vc.frozen .vc-frost svg { opacity: .96; transform: none; transition: opacity .4s .5s, transform var(--sp-d) var(--sp) .5s; }
+.vc.frozen .vc-art { filter: saturate(.28) brightness(1.03) hue-rotate(-8deg); }
+.vc.frozen .vc-fx { filter: saturate(.3); }
+.vc.frozen .vc-foil { opacity: .25; }
+
+/* ═════ Your card: the card screen ═════ */
+.cards-pg { overflow: hidden; }
+.cm { max-width: 1020px; display: grid; gap: 18px; }
+.cm-hero { display: grid; justify-items: center; gap: 14px; padding: 6px 0 0; min-width: 0; }
+.cm-stage { position: relative; width: min(340px, 84vw); padding: 12px 0 24px; touch-action: pan-y; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.cm-stage::before { content: ""; position: absolute; inset: -14% -22% -6%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(205, 174, 116, .13), rgba(205, 174, 116, .04) 55%, transparent); transition: background .8s; }
+.cm-stage.ice::before { background: radial-gradient(closest-side, rgba(140, 196, 232, .14), rgba(140, 196, 232, .04) 55%, transparent); }
+.cm-stage:focus-visible .vc { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gilt); }
+.cm-id { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.cm-id h1 { margin: 0; font: 700 24px/1.1 var(--display); letter-spacing: -.025em; }
+.cm-id p { margin: 0; font-size: var(--t-13); color: var(--ink-3); }
+.cm-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
+.tag.ice { color: #a9d6f2; background: rgba(140, 196, 232, .12); border-color: rgba(140, 196, 232, .3); }
+.cm-acts { margin-top: 4px; }
+.cm-acts .qx-b { color: var(--ink-2); }
+.cm-acts .qx-i { background: var(--panel-2); border-color: var(--line-2); color: var(--ink); backdrop-filter: none; transition: background-color .25s, border-color .25s, color .25s; }
+.cm-acts .qx-b:hover .qx-i { border-color: var(--line-3); background: var(--panel-3); }
+.cm-acts .qx-b[aria-pressed="true"] .qx-i { background: var(--gilt-wash); border-color: var(--gilt-line); color: var(--gilt-2); }
+.cm-acts .qx-b[data-act="freeze"][aria-pressed="true"] .qx-i { background: rgba(140, 196, 232, .16); border-color: rgba(140, 196, 232, .48); color: #c4e4f8; }
+.cm-note { display: flex; gap: 7px; align-items: flex-start; max-width: 420px; margin: 2px 0 0; font-size: var(--t-11); line-height: 1.5; color: var(--ink-4); }
+.cm-note svg { flex: none; margin-top: 1px; }
+.cm-panels { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 1000px) {
+  .cm { grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 34px; align-items: start; padding-top: 8px; }
+  .cm-hero { position: sticky; top: 14px; }
+  .cm-stage { width: 372px; }
+}
+
+/* monthly limit */
+.lm-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.lm-v { font: 700 28px/1 var(--num); letter-spacing: -.03em; }
+.lm-top span { font-size: var(--t-13); color: var(--ink-3); }
+.lm-bar { height: 8px; margin: 12px 0 10px; border-radius: 4px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.lm-bar i { display: block; height: 100%; width: var(--p); min-width: 6px; border-radius: 4px; background: linear-gradient(90deg, #8a6a35, var(--gilt-2)); transform-origin: left; transform: scaleX(0); transition: transform var(--sp-d) var(--sp); }
+.lm-bar.on i { transform: none; }
+.lm-bar.over i { background: linear-gradient(90deg, #8a5a2a, var(--warn)); }
+.lm-n { margin: 0; font-size: var(--t-12); line-height: 1.5; color: var(--ink-3); }
+.lm-n b { color: var(--warn); font-weight: 600; }
+.lm-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.lm-o { display: grid; gap: 2px; justify-items: start; padding: 12px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s; }
+.lm-o b { font: 700 var(--t-16) var(--num); } .lm-o small { font-size: 11px; color: var(--ink-4); }
+.lm-o[aria-checked="true"] { border-color: var(--gilt); background: var(--gilt-wash); }
+.lm-o:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* controls */
+.ct-l { display: grid; }
+.ct-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+.ct-r:last-child { border-bottom: 0; }
+.ct-i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line-2); color: var(--gilt-2); transition: color .25s, opacity .25s; }
+.ct-t { display: grid; gap: 1px; min-width: 0; } .ct-t b { font-size: var(--t-14); font-weight: 600; } .ct-t small { font-size: var(--t-12); color: var(--ink-3); }
+.ct-r .switch .tr { width: 44px; height: 26px; border-radius: 13px; }
+.ct-r .switch .tr::after { top: 3px; left: 3px; width: 18px; height: 18px; transition: transform var(--sp-snappy-d) var(--sp-snappy), background var(--fast); }
+.ct-r .switch input:checked + .tr::after { transform: translateX(18px); }
+.ct-r:has(input:not(:checked)) .ct-i { color: var(--ink-4); }
+.cm-ctl.off .ct-r { cursor: default; } .cm-ctl.off .ct-i, .cm-ctl.off .ct-t, .cm-ctl.off .switch { opacity: .45; }
+.ct-n { display: flex; gap: 7px; align-items: flex-start; margin: 8px 0 0; font-size: var(--t-12); line-height: 1.5; color: var(--ink-3); }
+.ct-n.ice { color: #a9d6f2; } .ct-n svg { flex: none; margin-top: 1px; }
+.cm-tx .list-c { margin: 0 -4px; }
+
+/* ═════ Design studio: the carousel ═════ */
+.cs { max-width: 860px; --cw: min(280px, 74vw); }
+@media (min-width: 760px) { .cs { --cw: 320px; } }
+.cs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.cs-back { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px 7px 6px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2); font: 600 var(--t-13) var(--sans); text-decoration: none; cursor: pointer; }
+.cs-back:hover { color: var(--ink); border-color: var(--line-3); }
+.cd-head { display: grid; justify-items: center; text-align: center; padding: 6px 0 0; }
+.cd-k { font: 600 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gilt); }
+.cd-xf { position: relative; display: grid; width: 100%; min-height: 70px; }
+.cd-l { grid-area: 1 / 1; display: grid; justify-items: center; gap: 4px; opacity: 0; transform: translateY(6px); transition: opacity .25s ease-out, transform var(--sp-d) var(--sp); pointer-events: none; }
+.cd-l.on { opacity: 1; transform: none; }
+.cd-l h1 { margin: 4px 0 0; font: 700 28px/1.1 var(--display); letter-spacing: -0.025em; }
+.cd-l p { margin: 0; font-size: var(--t-13); color: var(--ink-3); } .cd-l p b { color: var(--gilt-2); font-weight: 600; }
+/* the drum: always a card either side of the centre, and the far cards fade out rather than being cut off */
+.cd-stage { position: relative; height: calc(var(--cw) / 1.586 + 70px); margin: 4px -16px 0; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); }
+.cd-stage.drag { cursor: grabbing; }
+.cd-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gilt-line); border-radius: 16px; }
+.cd-track { position: absolute; inset: 0; } /* flat: cards stack by z-index, so turning planes never slice through each other */
+.cd-card { position: absolute; left: 50%; top: 46%; width: var(--cw); transform-style: preserve-3d; will-change: transform; }
+.cd-card::after { content: ""; --dk: inherit; will-change: opacity; position: absolute; inset: 0; border-radius: 4.4% / 7%; background: #000; opacity: calc(var(--dk) * .55); pointer-events: none; }
+.cd-card .vc-sh { opacity: calc(.85 - var(--dk) * .6); }
+.cd-dots { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }
+.cd-dg { display: flex; gap: 4px; }
+.cd-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-3); transition: transform var(--sp-snappy-d) var(--sp-snappy), background-color .2s; }
+.cd-dots i.on { background: var(--gilt); transform: scaleX(2.2); }
+.cd-acts { display: grid; gap: 10px; margin: 16px auto 0; max-width: 520px; }
+.cd-name { display: flex; align-items: center; justify-content: center; gap: 8px; } .cd-name b { font: 700 var(--t-16) var(--display); }
+.cd-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cd-note { display: flex; gap: 6px; justify-content: center; margin: 12px 0 0; font-size: var(--t-11); color: var(--ink-4); text-align: center; }
+.cd-gal { margin-top: 26px; }
+.cd-gal > h2 { margin: 0 0 12px; font: 700 18px var(--display); }
+.cg { margin-bottom: 18px; }
+.cg-h { display: flex; align-items: center; gap: 8px; } .cg-h b { font: 700 var(--t-15, 15px) var(--display); }
+.cg-p { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(205, 174, 116, .12); color: var(--gilt-2); }
+.cg-p.free { background: var(--up-wash); color: var(--up); } .cg-p.own { background: var(--bg-2); color: var(--ink-3); }
+.cg > small { display: block; margin: 2px 0 8px; font-size: var(--t-12); color: var(--ink-4); }
+.cg-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 14px; scroll-padding: 0 16px; }
+.cg-row::-webkit-scrollbar { display: none; }
+.cg-c { flex: 0 0 68%; max-width: 230px; scroll-snap-align: start; display: grid; gap: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: 550 var(--t-12) var(--sans); text-align: left; cursor: pointer; }
+.cg-c[aria-current="true"] { color: var(--gilt-2); }
+
+/* ═════ Home: your card ═════ */
+.pn-card { padding: 10px 12px; }
+.pn-card-b { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 4px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pn-card-b:focus-visible { outline: none; box-shadow: var(--focus); }
+.pn-card-b > svg { color: var(--ink-4); }
+.pc-t { display: grid; gap: 3px; min-width: 0; }
+.pc-t small { font: 600 var(--t-10) var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); }
+.pc-t b { font: 700 var(--t-16) var(--display); letter-spacing: -.01em; }
+.pc-s { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+@media (max-width: 999px) {
+  /* one column: the card sits straight after the brief, ahead of the long transaction list */
+  .hx-main, .hx-side { display: contents; }
+  .pn-rem { order: 1; } .pn-brief { order: 2; } .pn-card { order: 3; } .pn-tx { order: 4; } .pn-sp { order: 5; } .pn-gl { order: 6; }
+}
+
+/* the card travelling between Home, the card screen and the studio */
+::view-transition-group(card-hero) { animation-duration: var(--sp-d); animation-timing-function: var(--sp); }
+::view-transition-old(card-hero), ::view-transition-new(card-hero) { animation-duration: .28s; height: 100%; }
+
+/* ═════ Reduced motion: a crossfade instead of the turn, and no tilt ═════ */
+@media (prefers-reduced-motion: reduce) {
+  .vc-tilt { transform: none; }
+  .vc.flipped .vc-in { transform: none; }
+  .vc-f, .vc-b { backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity .2s ease-out !important; }
+  .vc-b { transform: none; opacity: 0; } .vc.flipped .vc-b { opacity: 1; } .vc.flipped .vc-f { opacity: 0; }
+  .cd-card { transition: opacity .2s ease-out !important; }
+  .lm-bar i { transform: none; }
+}
+[data-reduce-motion] .vc-tilt { transform: none; }
+[data-reduce-motion] .vc-in, [data-reduce-motion] .vc-art, [data-reduce-motion] .vc-fx, [data-reduce-motion] .vc-frost, [data-reduce-motion] .vc-frost svg, [data-reduce-motion] .lm-bar i, [data-reduce-motion] .ct-r .switch .tr::after { transition: none !important; }
+[data-reduce-motion] .vc.flipped .vc-in { transform: none; }
+[data-reduce-motion] .vc-f, [data-reduce-motion] .vc-b { backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity .2s ease-out; }
+[data-reduce-motion] .vc-b { transform: none; opacity: 0; } [data-reduce-motion] .vc.flipped .vc-b { opacity: 1; } [data-reduce-motion] .vc.flipped .vc-f { opacity: 0; }
+[data-reduce-motion] .cd-card { transition: opacity .2s ease-out; }
+[data-reduce-motion] .lm-bar i { transform: none; }

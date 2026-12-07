@@ -16,6 +16,10 @@ import { openRequests, gbpP } from '../services/payments.js';
 import { ENGINE } from '../services/ai-service.js';
 import { reducedMotion } from '../ui/spring.js';
 import { money, hidden, setHidden, sourceTag, recent, txRow, openTxn, spending, spendBar, goals, goalCard, countUp } from '../ui/money.js';
+import { cardHTML } from '../ui/cardart.js';
+import { goWithCard } from '../ui/cardnav.js';
+import { cardState } from '../services/cards.js';
+import { designById, chosen } from '../services/rewards.js';
 
 let MD = null, txs = [];
 const short = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -94,6 +98,14 @@ function glHTML() {
     ${g.length ? `<div class="gls-l">${g.slice(0, 3).map(goalCard).join('')}</div>` : '<p class="pn-empty">Name something you’re saving for and see what it needs each month.</p>'}`;
 }
 
+/** The card in use, small. Tapping it carries the same card across to the card screen. */
+function cardPanelHTML() {
+  const d = designById(chosen()), st = cardState();
+  return `<button class="pn-card-b" data-card aria-label="Your card: ${esc(d.name)} design, ${st.frozen ? 'frozen' : 'active'}. Demonstration card. Open card controls">
+      ${cardHTML(d, { label: false, lite: true, frozen: st.frozen })}
+      <span class="pc-t"><small>Your card</small><b>${esc(d.name)}</b><span class="pc-s">${st.frozen ? `<span class="tag ice">${icon('snow', 's')}Frozen</span>` : '<span class="tag ok">Active</span>'}<span class="tag sim">Demo</span></span></span>${icon('chevr', 's')}</button>`;
+}
+
 export function mount(root) {
   renderTop({ left: '<b>Home</b>', finance: true });
   const render = () => {
@@ -108,6 +120,7 @@ export function mount(root) {
           <section class="pn pn-tx" aria-labelledby="txH">${txHTML()}</section>
         </div>
         <aside class="hx-side">
+          <section class="pn pn-card" aria-label="Your card">${cardPanelHTML()}</section>
           ${sp ? `<section class="pn pn-sp" aria-labelledby="spH">${spHTML()}</section>` : ''}
           <section class="pn pn-gl" aria-labelledby="glH">${glHTML()}</section>
         </aside>
@@ -127,9 +140,10 @@ export function mount(root) {
     if (e.target.closest('[data-notif]')) { openNotifications(); return; }
     const tx = e.target.closest('[data-tx]'); if (tx) { openTxn(txs[+tx.dataset.tx]); return; }
     const br = e.target.closest('[data-brief]'); if (br) { openBrief(br); return; }
+    const cd = e.target.closest('[data-card]'); if (cd) { goWithCard('#cards', cd.querySelector('.vc'), '.cm-stage .vc'); return; }
     if (e.target.closest('[data-dismiss]')) { state.notice = false; store.set('notice', false); e.target.closest('.notice').remove(); }
   });
-  return { update: (w) => { if (w === 'flow' || w === 'payments' || w === 'all') render(); } };
+  return { update: (w) => { if (w === 'flow' || w === 'payments' || w === 'cards' || w === 'all') render(); } };
 }
 
 // The brief card grows into the chat: a shared-element transition where the browser supports it.

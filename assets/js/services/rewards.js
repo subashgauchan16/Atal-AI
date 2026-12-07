@@ -23,24 +23,33 @@ export const balance = () => Math.max(0, earned() - spent());
 export function spend(n) { if (balance() < n) return false; store.set('pts_spent', spent() + n); return true; }
 
 // ── Card design collections ───────────────────────────────────────────
+// Each design names its artwork (`art`, drawn in ui/cardart.js) and its colours (`c`). For the three
+// collections c[0] is the ground, which also tints the card's reverse, and c[1] is the metal.
+//   Himal    art 'plate': a flat picture file in assets/cards. Replace the file to change the scene.
+//   Dhaka    art 'dhaka': [ground, gold thread, dark thread, bright thread]
+//   Mandala  art 'mandala': [ground, metal, metal in shade]
+// Design ids are what a person's choice is saved under, so they stay as they were.
 export const COLLECTIONS = [
-  { id: 'himal', name: 'Himal', sub: 'Ridgelines at three hours of the day', price: 0, designs: [
-    { id: 'dawn', name: 'Dawn', art: 'ridge', c: ['#f3c98b', '#c4553f', '#2a1a1c'] },
-    { id: 'night', name: 'Night', art: 'ridge', c: ['#4a5aa8', '#141a3c', '#070912'] },
-    { id: 'glacier', name: 'Glacier', art: 'ridge', c: ['#dfeef5', '#7aa6bf', '#233c52'] }] },
-  { id: 'dhaka', name: 'Dhaka', sub: 'Woven patterns from Nepal’s dhaka cloth', price: 0, designs: [
-    { id: 'crimson', name: 'Crimson', art: 'dhaka', c: ['#8e1f24', '#e9c46a', '#f4ead6'] },
-    { id: 'ivory', name: 'Ivory', art: 'dhaka', c: ['#efe6d2', '#b8433a', '#1d1a16'] },
-    { id: 'graphite', name: 'Graphite', art: 'dhaka', c: ['#1a1916', '#cdae74', '#6b665b'] }] },
-  { id: 'mandala', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine line', price: 500, designs: [
-    { id: 'gold', name: 'Gold on black', art: 'mandala', c: ['#0d0c0a', '#d9b46a', '#5b4522'] },
-    { id: 'lapis', name: 'Lapis', art: 'mandala', c: ['#12224a', '#e6d2a4', '#3a5aa0'] },
-    { id: 'ivorym', name: 'Ivory', art: 'mandala', c: ['#f1e8d6', '#8a6a35', '#cdb38a'] }] },
+  { id: 'himal', name: 'Himal', sub: 'A Himalayan peak at three hours of the day', price: 0, designs: [
+    { id: 'dawn', name: 'Dawn', art: 'plate', src: 'assets/cards/himal-dawn.webp', c: ['#0d1630', '#d8b06a', '#060912'] },
+    { id: 'night', name: 'Night', art: 'plate', src: 'assets/cards/himal-night.webp', c: ['#0a1230', '#9fb4e0', '#04060f'] },
+    { id: 'glacier', name: 'Glacier', art: 'plate', src: 'assets/cards/himal-glacier.webp', c: ['#16222e', '#c2d2de', '#0a1016'] }] },
+  { id: 'dhaka', name: 'Dhaka', sub: 'Woven in the manner of Nepal’s dhaka cloth', price: 0, designs: [
+    { id: 'crimson', name: 'Crimson', art: 'dhaka', c: ['#5c1119', '#c9a45e', '#1b0a0c', '#a5262f'] },
+    { id: 'ivory', name: 'Burgundy', art: 'dhaka', c: ['#33101b', '#c9a45e', '#12080b', '#7d2334'] },
+    { id: 'graphite', name: 'Graphite', art: 'dhaka', c: ['#161514', '#cdae74', '#2d2a27', '#7b1d25'] }] },
+  { id: 'mandala', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine gold line', price: 500, designs: [
+    { id: 'gold', name: 'Gold on black', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
+    { id: 'lapis', name: 'Lapis', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
+    { id: 'ivorym', name: 'Charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
   { id: 'monsoon', name: 'Monsoon', sub: 'Fluid colour, like rain over the valley', price: 300, designs: [
     { id: 'teal', name: 'Teal', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
     { id: 'indigo', name: 'Indigo', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
     { id: 'ember', name: 'Ember', art: 'fluid', c: ['#2a0f0a', '#e0633a', '#ffcf7a'] }] },
 ];
+/** Every design with its collection attached, in carousel order. */
+export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, col: c })));
+export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
 export const unlocked = (col) => col.price === 0 || store.get('unlocked', []).includes(col.id);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
 export const chosen = () => store.get('carddesign', 'dawn');
