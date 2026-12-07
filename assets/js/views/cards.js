@@ -15,7 +15,7 @@ import { renderTop } from '../ui/shell.js';
 import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance } from '../services/rewards.js';
 import { cardState, setCard, cardRows, cardSpend, LIMITS, CONTROLS } from '../services/cards.js';
 import { cardHTML, setFrozen, setDetails, setLocked } from '../ui/cardart.js';
-import { attachLight, setLight, REST } from '../ui/cardlight.js';
+import { attachLight, setStreak, REST } from '../ui/cardlight.js';
 import { goWithCard } from '../ui/cardnav.js';
 import { springTo, reducedMotion } from '../ui/spring.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
@@ -38,7 +38,7 @@ function manage(root) {
 
   root.innerHTML = `<div class="page cards-pg cm">
     <section class="cm-hero" aria-labelledby="cmH">
-      <div class="cm-stage${st.frozen ? ' ice' : ''}" data-stage tabindex="0" role="button">${cardHTML(d, { label: false, frozen: st.frozen })}</div>
+      <div class="cm-stage${st.frozen ? ' ice' : ''}" data-stage tabindex="0" role="button">${cardHTML(d, { label: false, live: true, frozen: st.frozen })}</div>
       <div class="cm-id"><h1 id="cmH">${esc(d.name)}</h1><p>${esc(d.col.name)} collection · virtual</p><div class="cm-tags" data-tags></div></div>
       <div class="qx cm-acts" role="group" aria-label="Card actions" data-acts></div>
       <p class="cm-note">${icon('info', 's')}<span>Demonstration card. No card has been issued, so freezing, limits and controls here are simulated and saved only in this browser.</span></p>
@@ -149,7 +149,7 @@ function manage(root) {
         if (was.limit !== st.limit) limit();
       } else if (what === 'flow') { limit(); ctl(); tx(); }
     },
-    unmount() { light.destroy(); clearTimeout(hideT); clearTimeout(revealT); clearTimeout(hello); cancelAnimationFrame(vc._scr); },
+    unmount() { light.destroy(); clearTimeout(hideT); clearTimeout(revealT); clearTimeout(hello); clearInterval(vc._scr); },
   };
 }
 
@@ -191,7 +191,7 @@ function studio(root, arg) {
       <div class="cd-xf" aria-live="polite"><div class="cd-l on"></div><div class="cd-l"></div></div>
     </div>
     <div class="cd-stage" tabindex="0" role="listbox" aria-label="Card designs. Use the arrow keys to move, Enter to turn the card over" aria-roledescription="carousel">
-      <div class="cd-track">${ALL.map((d, i) => `<div class="cd-card" role="option" id="cd-${d.id}" data-i="${i}" aria-label="${esc(d.name)}, ${esc(d.col.name)} collection${unlocked(d.col) ? '' : ', locked'}" aria-selected="${i === idx}">${cardHTML(d, { label: false, locked: !unlocked(d.col) })}</div>`).join('')}</div>
+      <div class="cd-track">${ALL.map((d, i) => `<div class="cd-card" role="option" id="cd-${d.id}" data-i="${i}" aria-label="${esc(d.name)}, ${esc(d.col.name)} collection${unlocked(d.col) ? '' : ', locked'}" aria-selected="${i === idx}">${cardHTML(d, { label: false, locked: !unlocked(d.col) })}<i class="cd-dim" aria-hidden="true"></i></div>`).join('')}</div>
     </div>
     <div class="cd-dots" aria-hidden="true">${COLLECTIONS.map((c) => `<span class="cd-dg">${c.designs.map((d) => `<i data-dot="${d.id}"></i>`).join('')}</span>`).join('')}</div>
     <div class="cd-acts"></div>
@@ -209,28 +209,38 @@ function studio(root, arg) {
   const centre = () => cards[idx].querySelector('.vc');
   const light = attachLight(stage, centre, { paused: () => busy, maxX: 5, maxY: 8 });
   const measure = () => { W = cards[0].offsetWidth || 280; };
-  // the dimming veil (the slot's ::after) and the card's ground shadow read --dk
-  const dim = (el, v) => { const s = v.toFixed(3); if (el._dk === s) return; el._dk = s; el.style.setProperty('--dk', s); (el._sh || (el._sh = el.querySelector('.vc-sh')))?.style.setProperty('--dk', s); };
+  // PERFORMANCE: a frame of carousel movement only ever changes transform and opacity, on layers the
+  // browser has already drawn, and only writes a value when it has changed. No custom properties are
+  // set (they would restyle every element inside each card), and nothing repaints.
+  const dims = cards.map((c) => c.querySelector('.cd-dim')), vcs = cards.map((c) => c.firstElementChild), memo = cards.map(() => ({}));
+  const put = (i, k, v, write) => { if (memo[i][k] !== v) { memo[i][k] = v; write(v); } };
   const paint = () => {
     const rm = reducedMotion();
     cards.forEach((el, i) => {
       const d = rel(i), a = Math.abs(d);
-      if (rm) { el.style.transform = 'translate(-50%, -50%)'; el.style.opacity = a < 0.5 ? '1' : '0'; el.style.zIndex = a < 0.5 ? 2 : 1; dim(el, 0); return; }
-      // a card out of sight stays as it was: no need to restyle it every frame
-      if (a > 2.5 && el.style.visibility === 'hidden') return;
+      if (rm) {
+        put(i, 't', 'translate(-50%, -50%)', (v) => { el.style.transform = v; });
+        put(i, 'o', a < 0.5 ? '1' : '0', (v) => { el.style.opacity = v; });
+        put(i, 'z', a < 0.5 ? '2' : '1', (v) => { el.style.zIndex = v; });
+        return;
+      }
+      const show = a <= 2.5;
+      put(i, 'v', show ? '' : 'hidden', (v) => { el.style.visibility = v; });
+      if (!show) return;
       // the outer edge recedes, like cards on a drum: side cards turn away from the centre
       const rot = Math.sign(d) * (Math.min(a, 1) * 42 + Math.max(0, Math.min(a, 2) - 1) * 14), sc = 1 - Math.min(a, 2) * 0.12;
       const off = Math.sign(d) * (Math.min(a, 1) * 0.62 + Math.max(0, Math.min(a, 2) - 1) * 0.33 + Math.max(0, a - 2) * 0.2);
-      el.style.transform = `translate(-50%, -50%) perspective(1100px) translateX(${(off * W).toFixed(1)}px) translateZ(${(-Math.min(a, 3) * 95).toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
-      el.style.opacity = Math.max(0, Math.min(1, (2.45 - a) / 0.9)).toFixed(3);
-      el.style.visibility = a > 2.5 ? 'hidden' : '';
-      el.style.zIndex = String(100 - Math.round(a * 10));
-      dim(el, Math.min(1, a * 0.7));
-      // light: the streak crosses a card's face only while it passes the centre. Cards further out keep
-      // still, unlit values, so they are not redrawn every frame.
-      if (busy || i !== idx) setLight(el.firstElementChild, a < 1 ? { rx: 0, ry: 0, lx: Math.max(-0.4, Math.min(1.4, REST.lx - d * 0.75)), ly: REST.ly, lit: (1 - a) * (REST.lit + (1 - REST.lit) * Math.min(1, a * 3)) } : { rx: 0, ry: 0, lx: REST.lx, ly: REST.ly, lit: 0 });
+      el.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${(off * W).toFixed(1)}px,0,${(-Math.min(a, 3) * 95).toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      put(i, 'o', Math.max(0, Math.min(1, (2.45 - a) / 0.9)).toFixed(2), (v) => { el.style.opacity = v; });
+      put(i, 'z', String(100 - Math.round(a * 10)), (v) => { el.style.zIndex = v; });
+      put(i, 'd', (Math.min(1, a * 0.7) * 0.55).toFixed(2), (v) => { dims[i].style.opacity = v; });
+      // light: the streak crosses the face as the card passes the centre, and rests where the hero's does
+      if ((busy || i !== idx) && a < 1.6) setStreak(vcs[i], Math.max(-0.4, Math.min(1.4, REST.lx - d * 0.75)), Math.max(0, 1 - a) * (REST.lit + (1 - REST.lit) * Math.min(1, a * 3)));
     });
   };
+  // dragging can report the finger more often than the screen refreshes: draw at most once a frame
+  let queued = 0;
+  const schedule = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); };
   const settle = (i) => {
     const prev = idx; idx = mod(i);
     if (prev !== idx && flipped) { cards[prev].querySelector('.vc').classList.remove('flipped'); flipped = false; }
@@ -268,7 +278,7 @@ function studio(root, arg) {
   stage.addEventListener('pointermove', (e) => {
     if (!stage.classList.contains('drag')) return;
     const dx = e.clientX - sx; if (Math.abs(dx) > 6) moved = true;
-    x = sxIdx - dx / (W * 0.62); paint(); hist.push([performance.now(), x]); if (hist.length > 6) hist.shift();
+    x = sxIdx - dx / (W * 0.62); schedule(); hist.push([performance.now(), x]); if (hist.length > 6) hist.shift();
   });
   const up = () => {
     if (!stage.classList.contains('drag')) return; stage.classList.remove('drag');
@@ -302,7 +312,7 @@ function studio(root, arg) {
   };
   const ro = new ResizeObserver(() => { measure(); paint(); }); ro.observe(stage);
   measure(); settle(idx); paint();
-  return { unmount: () => { cancel(); light.destroy(); ro.disconnect(); } };
+  return { unmount: () => { cancel(); cancelAnimationFrame(queued); light.destroy(); ro.disconnect(); } };
 }
 
 function unlockSheet(col, done) {

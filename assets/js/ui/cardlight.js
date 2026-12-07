@@ -1,27 +1,47 @@
 // Light and tilt for a card. One light sits up and to the left of the card. Moving a pointer over the
-// card (or pressing and dragging on a touch screen) tilts it toward the pointer and brings the
-// highlight with it; when the pointer leaves, the card eases back to rest.
+// card (or pressing and dragging on a touch screen) tilts it toward the pointer and brings the streak
+// of light with it; when the pointer leaves, the card eases back to rest.
 //
-// The card reads five numbers from CSS custom properties, written onto the layers that use them:
-//   --rx --ry   tilt in degrees          --lx --ly   highlight position, 0 to 1 across the face
-//   --lit       highlight strength, 0 to 1
-// Values ease toward their targets at a rate that is independent of the display's refresh rate, so
-// the motion feels the same as the spring used elsewhere. Reduced motion: the light stays at rest.
+// PERFORMANCE RULE: everything that moves here is a transform or an opacity on an element that has
+// its own layer, so the browser only has to recompose what it has already drawn. Nothing that moves
+// makes the card repaint, and nothing is written to the card's root, because a custom property set
+// there would make the browser restyle every element inside the card on every frame.
+//   tilt     transform on .vc-tilt                 shadow   transform on .vc-sh
+//   streak   transform + opacity on .vc-streak     foil     background-position, on a `live` card only
+// Values ease toward their targets at a rate that is independent of the display's refresh rate.
+// Reduced motion: the light stays at rest.
 import { reducedMotion } from './spring.js';
 
 export const REST = { rx: 0, ry: 0, lx: 0.28, ly: 0.16, lit: 0.55 };
 const KEYS = ['rx', 'ry', 'lx', 'ly', 'lit'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const BAND = 0.46; // the streak's width as a share of the card's (matches .vc-streak in cards.css)
 
-// Only the layers that read the light get it: the tilt layer, the ground shadow, and the glare and foil on
-// each face. The values are not inherited (see cards.css), so nothing else in the card is restyled.
-const LIT = '.vc-tilt, .vc-sh, .vc-glare, .vc-foil';
+function parts(vc) {
+  return (vc._lp ||= { tilt: vc.querySelector('.vc-tilt'), sh: vc.querySelector('.vc-sh'), streaks: [...vc.querySelectorAll('.vc-streak')], foils: vc.classList.contains('live') ? [...vc.querySelectorAll('.vc-foil')] : [], t: '', s: '' });
+}
+
+/** Slide the streak to `lx` (0 at the left edge of the card, 1 at the right) at strength `lit`. */
+export function setStreak(vc, lx, lit) {
+  const p = parts(vc), s = `${(((lx - BAND / 2) / BAND) * 100).toFixed(1)}|${(0.3 + lit * 0.7).toFixed(2)}`;
+  if (s === p.s) return; p.s = s;
+  const [x, o] = s.split('|');
+  for (const el of p.streaks) { el.style.transform = `translate3d(${x}%,0,0) skewX(-14deg)`; el.style.opacity = o; }
+}
+
 export function setLight(vc, v) {
-  const els = vc._lit || (vc._lit = vc.querySelectorAll(LIT)), last = vc._lv || (vc._lv = {});
-  for (const k of KEYS) {
-    if (v[k] == null) continue;
-    const s = (+v[k]).toFixed(3); if (last[k] === s) continue; last[k] = s;
-    for (const el of els) el.style.setProperty('--' + k, s);
+  const p = parts(vc);
+  if (v.rx != null && v.ry != null) {
+    const flat = Math.abs(v.rx) < 0.01 && Math.abs(v.ry) < 0.01, t = flat ? '' : `${v.rx.toFixed(2)}|${v.ry.toFixed(2)}`;
+    if (t !== p.t) {
+      p.t = t;
+      if (p.tilt) p.tilt.style.transform = flat ? '' : `rotateX(${v.rx.toFixed(2)}deg) rotateY(${v.ry.toFixed(2)}deg)`;
+      if (p.sh) p.sh.style.transform = flat ? '' : `translate3d(${(-v.ry * 1.4).toFixed(1)}px,${(v.rx * 1.2).toFixed(1)}px,0)`;
+    }
+  }
+  if (v.lx != null) {
+    setStreak(vc, v.lx, v.lit ?? REST.lit);
+    for (const el of p.foils) el.style.backgroundPosition = `${(v.lx * 100).toFixed(1)}% ${((v.ly ?? REST.ly) * 100).toFixed(1)}%`;
   }
 }
 
@@ -40,6 +60,7 @@ export function attachLight(host, getCard, { paused = () => false, maxX = 7, max
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const k = 1 - Math.exp(-dt * 9); let far = 0;
     for (const key of KEYS) { const d = tgt[key] - cur[key]; cur[key] += d * k; far = Math.max(far, Math.abs(d) * (key[0] === 'r' ? 0.1 : 1)); }
+    if (far <= 0.002) cur = { ...tgt };
     apply();
     raf = far > 0.002 && !dead ? requestAnimationFrame(tick) : 0;
   };
@@ -61,7 +82,7 @@ export function attachLight(host, getCard, { paused = () => false, maxX = 7, max
   host.addEventListener('pointerleave', toRest);
   host.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') toRest(); });
   host.addEventListener('pointercancel', toRest);
-  bind(); apply();
+  bind();
 
   return {
     /** One pass of light across the face: on arrival, and after a change the person made. */
