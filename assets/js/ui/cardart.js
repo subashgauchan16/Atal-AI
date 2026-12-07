@@ -194,6 +194,10 @@ const holder = () => { const n = isGuest() ? '' : displayName(); return (n || 'C
 // (travels round the carousel, tilts, turns over, dims, freezes, flies between screens) the lock does too.
 const LOCK = `<g class="vc-lock" transform="translate(370 30)"><circle r="13.5"/><g transform="scale(.62) translate(-12 -12.6)"><rect x="5.5" y="11" width="13" height="9.5" rx="2"/><path d="M8.4 11V7.9a3.6 3.6 0 0 1 7.2 0V11"/></g></g>`;
 
+// The fine gold rim of the three collections, drawn with the card's own furniture.
+const rim = (k) => `<linearGradient id="rm${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7bd"/><stop offset=".22" stop-color="#c9a55c"/><stop offset=".48" stop-color="#7d6230"/><stop offset=".72" stop-color="#d9bd7c"/><stop offset=".88" stop-color="#f0dfb0"/><stop offset="1" stop-color="#a88848"/></linearGradient>
+    <rect class="vc-rim" x=".6" y=".6" width="398.8" height="250.8" rx="17" fill="none" stroke="url(#rm${k})" stroke-width="1.2" opacity=".92"/>`;
+
 function front(k, d) {
   const name = esc(holder().toUpperCase());
   return `<defs><linearGradient id="cg${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e2b0"/><stop offset=".38" stop-color="#c9a55c"/><stop offset=".62" stop-color="#9a7a3c"/><stop offset="1" stop-color="#e6cd92"/></linearGradient>
@@ -208,7 +212,7 @@ function front(k, d) {
     <g class="vc-nfc" transform="translate(94 115)" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M0-5.5a8.5 8.5 0 0 1 0 11M7-10.5a15.5 15.5 0 0 1 0 21M14-15.5a22.5 22.5 0 0 1 0 31"/></g>
     <text class="vc-t-k" x="28" y="205">VIRTUAL</text>
     <text class="vc-t-n sh" x="28.7" y="228.8">${name}</text><text class="vc-t-n hi" x="27.5" y="227.4">${name}</text><text class="vc-t-n" x="28" y="228">${name}</text>
-    ${premium(d) ? '' : seal(PATH_F, SEAL_F)}${LOCK}`;
+    ${premium(d) ? '' : seal(PATH_F, SEAL_F)}${LOCK}${rim(k)}`;
 }
 
 export const MASKED = { no: '•••• •••• •••• 0000', exp: '••/••', cvc: '•••' };
@@ -237,7 +241,7 @@ function back(d, k) {
     <text class="vc-t-micro" x="23" y="189">VALID THRU</text><text class="vc-t-exp" data-f="exp" x="76" y="190.2">${MASKED.exp}</text>
     <text class="vc-t-demo" x="23" y="229">Demonstration card · not a payment card</text>
     <rect class="vc-tile" x="289.5" y="212.5" width="20" height="20" rx="5"/><image href="${EMBLEM}" x="289" y="212" width="21" height="21"/><text class="vc-t-wm sm" x="316" y="228">Resolute</text>
-    ${LOCK}`;
+    ${LOCK}${rim(k + 'b')}`;
 }
 
 const FROST = `<span class="vc-frost" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2M4.3 10.6l3-.9-.6-3.1M19.7 13.4l-3 .9.6 3.1M19.7 10.6l-3-.9.6-3.1M4.3 13.4l3 .9-.6 3.1"/></svg></span>`;

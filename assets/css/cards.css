@@ -32,6 +32,11 @@
   /* the card's own thickness: a lit lip, a dark underside, then the close contact shadow */
   box-shadow: 0 .5px 0 rgba(255, 255, 255, .1), 0 1.5px 1px rgba(0, 0, 0, .55), 0 9px 20px -9px rgba(0, 0, 0, .7); }
 .vc-b { transform: rotateY(180deg); }
+/* Each face is a layer of its own for the 3D turn. The back is drawn only while it can be seen: it
+   appears as the turn starts and goes once the card has turned back, so the many cards on a screen
+   don't each keep a hidden back face to draw. */
+.vc-b { visibility: hidden; transition: visibility 0s linear .55s; }
+.vc.flipped .vc-b { visibility: visible; transition-delay: 0s; }
 .vc-art, .vc-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .8s ease-out; }
 
 /* ground shadow: soft, and it slides away from the light as the card tilts */
@@ -39,11 +44,13 @@
   background: radial-gradient(closest-side, rgba(0, 0, 0, .7), rgba(0, 0, 0, .34) 52%, transparent);
   filter: blur(11px); transform: translate(calc(var(--ry) * -1.4px), calc(var(--rx) * 1.2px)); }
 .vc.lite .vc-sh { display: none; }
+/* thumbnails: no moving light, no foil */
+.vc.lite .vc-glare, .vc.lite .vc-foil { display: none; }
 .vc.lite .vc-f, .vc.lite .vc-b { box-shadow: 0 .5px 0 rgba(255, 255, 255, .1), 0 1.5px 1px rgba(0, 0, 0, .5), 0 10px 20px -8px rgba(0, 0, 0, .6); }
 
 /* print grain */
-.vc-grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .34; background-size: 160px 160px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.vc-grain { position: absolute; inset: 0; pointer-events: none; opacity: .12; background-size: 160px 160px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 /* furniture */
 .vc-fx text { fill: currentColor; font-family: var(--display); font-variant-numeric: tabular-nums; }
@@ -78,43 +85,38 @@
 .vc-lock circle { fill: rgba(10, 9, 8, .8); stroke: rgba(230, 210, 164, .6); stroke-width: .8; }
 .vc-lock g { fill: none; stroke: #ecd9ae; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-/* the three collections: champagne ink, a matte face, a fine gold rim */
+/* the three collections: champagne ink, a matte face, a fine gold rim (the rim is drawn in the
+   card's own SVG, see ui/cardart.js, so it costs nothing extra to show or move) */
 .vc.gold { color: #e8d3a0; }
 .vc.gold .vc-f .vc-t-wm { font-weight: 600; }
 .vc.matte .vc-glare { background:
-    radial-gradient(23.33% 31.67% at 50% 50%, rgba(255, 255, 255, .07), rgba(255, 255, 255, .018) 46%, transparent 70%),
-    linear-gradient(108deg, transparent 42%, rgba(255, 238, 196, .06) 49%, rgba(255, 242, 208, .11) 50%, rgba(255, 238, 196, .045) 51.33%, transparent 59.33%); }
-.vc.matte .vc-glare::after { background: radial-gradient(31.67% 41.67% at 50% 50%, rgba(255, 255, 255, .2), transparent 62%); }
-.vc.matte .vc-grain { opacity: .26; }
+    radial-gradient(70% 95% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, .07), rgba(255, 255, 255, .018) 46%, transparent 70%),
+    linear-gradient(108deg, transparent calc(var(--lx) * 100% - 24%), rgba(255, 238, 196, .06) calc(var(--lx) * 100% - 3%), rgba(255, 242, 208, .11) calc(var(--lx) * 100%), rgba(255, 238, 196, .045) calc(var(--lx) * 100% + 4%), transparent calc(var(--lx) * 100% + 28%)); }
+.vc.matte .vc-glare::after { background: radial-gradient(95% 125% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, .07), transparent 62%); }
+.vc.matte .vc-grain { opacity: .1; }
 .vc.rim .vc-edge { box-shadow: inset 0 2px 1px -1px rgba(255, 255, 255, .16), inset 0 -2px 1px -1px rgba(0, 0, 0, .45); }
-.vc.rim .vc-edge::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: .92;
-  background: linear-gradient(140deg, #f6e7bd 0%, #c9a55c 22%, #7d6230 48%, #d9bd7c 72%, #f0dfb0 88%, #a88848 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
-.vc.frozen.rim .vc-edge::before { opacity: .45; }
+.vc-rim { display: none; } .vc.rim .vc-rim { display: inline; }
+.vc.frozen .vc-rim { opacity: .45; }
 
 /* holographic foil, cut to the mandala seal (the masks come from ui/cardart.js) */
 .vc-foil { position: absolute; inset: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   background: linear-gradient(115deg, #f6e6b8 0%, #a5e3d3 17%, #f3c6da 34%, #f8ebc2 50%, #adc7f4 67%, #f6e6b8 84%, #a5e3d3 100%);
   background-size: 320% 320%; background-position: calc(var(--lx) * 100%) calc(var(--ly) * 100%); opacity: calc(.4 + var(--lit) * .55); }
 
-/* specular highlight: a soft pool under the light and a narrow streak that travels with it.
-   The layer is three times the card's size, drawn once with the light at its centre, and moved with a
-   transform, so following the light never repaints it. The darkening toward the far corner stays put
-   (.vc-edge::after). */
-.vc-glare { position: absolute; left: -100%; top: -100%; width: 300%; height: 300%; pointer-events: none; will-change: transform, opacity;
-  opacity: calc(.3 + var(--lit) * .7);
-  transform: translate(calc((var(--lx) - .5) * 33.333%), calc((var(--ly) - .5) * 33.333%));
+/* specular highlight: a soft pool under the light and a narrow streak that travels with it, and a
+   fixed darkening toward the far corner (.vc-edge::after). Plain see-through layers, no blend modes:
+   Safari draws blend modes slowly once many cards are on screen. Only the card the light is on gets
+   new values each frame (views/cards.js), so it is the only one redrawn. */
+.vc-glare { position: absolute; inset: 0; pointer-events: none; will-change: opacity; opacity: calc(.3 + var(--lit) * .7);
   background:
-    radial-gradient(23.33% 31.67% at 50% 50%, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 46%, transparent 70%),
-    linear-gradient(108deg, transparent 41.33%, rgba(255, 255, 255, .1) 49%, rgba(255, 255, 255, .17) 50%, rgba(255, 255, 255, .08) 51.33%, transparent 60%); }
-.vc-glare::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay;
-  background: radial-gradient(31.67% 41.67% at 50% 50%, rgba(255, 255, 255, .5), transparent 66%); }
-.vc.lite .vc-glare::after { mix-blend-mode: normal; opacity: .3; }
-.vc-edge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: overlay; opacity: .7;
-  background: linear-gradient(to bottom right, transparent 52%, rgba(0, 0, 0, .3)); }
-.vc.lite .vc-edge::after { mix-blend-mode: normal; opacity: .3; }
-.vc.matte .vc-edge::after { background: linear-gradient(to bottom right, transparent 50%, rgba(0, 0, 0, .34)); }
+    radial-gradient(70% 95% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 46%, transparent 70%),
+    linear-gradient(108deg, transparent calc(var(--lx) * 100% - 26%), rgba(255, 255, 255, .1) calc(var(--lx) * 100% - 3%), rgba(255, 255, 255, .17) calc(var(--lx) * 100%), rgba(255, 255, 255, .08) calc(var(--lx) * 100% + 4%), transparent calc(var(--lx) * 100% + 30%)); }
+.vc-glare::after { content: ""; position: absolute; inset: 0; --lx: inherit; --ly: inherit;
+  background: radial-gradient(95% 125% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, .14), transparent 66%); }
+.vc.lite .vc-glare::after { opacity: .3; }
+.vc-edge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(to bottom right, transparent 52%, rgba(0, 0, 0, .2)); }
+.vc.matte .vc-edge::after { background: linear-gradient(to bottom right, transparent 50%, rgba(0, 0, 0, .24)); }
 
 /* edge light */
 .vc-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -130,7 +132,8 @@
   -webkit-mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc((1 - var(--fz)) * 100%), #000 calc((1 - var(--fz)) * 100% + 30%));
   mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent calc((1 - var(--fz)) * 100%), #000 calc((1 - var(--fz)) * 100% + 30%));
   transition: --fz .75s ease-in, opacity .25s ease-out .65s; }
-.vc.frozen .vc-frost { --fz: 1.3; opacity: 1; transition: --fz 1.05s cubic-bezier(.25, .6, .2, 1), opacity .15s ease-out; }
+.vc:not(.frozen) .vc-frost { visibility: hidden; transition: --fz .75s ease-in, opacity .25s ease-out .65s, visibility 0s linear 1s; }
+.vc.frozen .vc-frost { visibility: visible; --fz: 1.3; opacity: 1; transition: --fz 1.05s cubic-bezier(.25, .6, .2, 1), opacity .15s ease-out; }
 .vc-frost svg { width: 13%; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.55) rotate(-40deg);
   filter: drop-shadow(0 1px 4px rgba(20, 50, 80, .65)); transition: opacity .2s, transform .3s ease-in; }
 .vc.frozen .vc-frost svg { opacity: .96; transform: none; transition: opacity .4s .5s, transform var(--sp-d) var(--sp) .5s; }
@@ -212,8 +215,12 @@
 .cd-l h1 { margin: 4px 0 0; font: 700 28px/1.1 var(--display); letter-spacing: -0.025em; }
 .cd-l p { margin: 0; font-size: var(--t-13); color: var(--ink-3); } .cd-l p b { color: var(--gilt-2); font-weight: 600; }
 /* the drum: always a card either side of the centre, and the far cards fade out rather than being cut off */
-.cd-stage { position: relative; height: calc(var(--cw) / 1.586 + 70px); margin: 4px -16px 0; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); }
+.cd-stage { position: relative; height: calc(var(--cw) / 1.586 + 70px); margin: 4px -16px 0; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
+/* the far cards fade into the page at both sides. Two still overlays, not a mask, so the moving cards
+   are not re-masked on every frame. */
+.cd-stage::before, .cd-stage::after { content: ""; position: absolute; top: 0; bottom: 0; width: 13%; z-index: 200; pointer-events: none; }
+.cd-stage::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+.cd-stage::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
 .cd-stage.drag { cursor: grabbing; }
 .cd-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gilt-line); border-radius: 16px; }
 .cd-track { position: absolute; inset: 0; } /* flat: cards stack by z-index, so turning planes never slice through each other */

@@ -226,8 +226,9 @@ function studio(root, arg) {
       el.style.visibility = a > 2.5 ? 'hidden' : '';
       el.style.zIndex = String(100 - Math.round(a * 10));
       dim(el, Math.min(1, a * 0.7));
-      // light: the streak crosses the face as the card passes the centre, and rests where the hero's does
-      if (busy || i !== idx) setLight(el.firstElementChild, { rx: 0, ry: 0, lx: Math.max(-0.4, Math.min(1.4, REST.lx - d * 0.75)), ly: REST.ly, lit: Math.max(0, 1 - a) * (REST.lit + (1 - REST.lit) * Math.min(1, a * 3)) });
+      // light: the streak crosses a card's face only while it passes the centre. Cards further out keep
+      // still, unlit values, so they are not redrawn every frame.
+      if (busy || i !== idx) setLight(el.firstElementChild, a < 1 ? { rx: 0, ry: 0, lx: Math.max(-0.4, Math.min(1.4, REST.lx - d * 0.75)), ly: REST.ly, lit: (1 - a) * (REST.lit + (1 - REST.lit) * Math.min(1, a * 3)) } : { rx: 0, ry: 0, lx: REST.lx, ly: REST.ly, lit: 0 });
     });
   };
   const settle = (i) => {
