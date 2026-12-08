@@ -6,13 +6,11 @@
 // Safari runs it on its compositor at the screen's own rate. The only per-frame JavaScript is the
 // existing pointer light (ui/cardlight.js), which stops when the finger lifts.
 import { esc, icon } from '../lib/dom.js';
-import { DESIGNS as ALL, unlocked, isHomeCity, chosen, TIERS, TIER_ROWS, TIER_NOTE, tierOf } from '../services/rewards.js';
+import { DESIGNS, unlocked, isHomeCity, chosen, TIERS, TIER_ROWS, TIER_NOTE, tierOf, spendRule, addDemoSpend, balance, countryBy } from '../services/rewards.js';
 import { cardHTML } from '../ui/cardart.js';
 import { attachLight } from '../ui/cardlight.js';
 import { reducedMotion } from '../ui/spring.js';
 
-const N = ALL.length;
-const mod = (i) => ((i % N) + N) % N;
 
 /** The Standard / Plus / Premium comparison. Four fixed columns that wrap their text, so it fits a
  *  phone without sideways scrolling. `hi` marks one tier's column. */
@@ -33,7 +31,8 @@ export function tierTableHTML(hi = '') {
  *   from      the gallery card it lifts out of (and returns to on close), if any
  *   onUse(d)  make d the card's design;  onUnlock(col, done);  onStudio(i)  open the full studio on i
  */
-export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
+export function openStory(i, { list = DESIGNS, from = null, onUse, onUnlock, onStudio, onSpend } = {}) {
+  const ALL = list, N = ALL.length, mod = (k) => ((k % N) + N) % N;
   const still = reducedMotion();
   let idx = mod(i), back = document.activeElement, closing = false;
   const wrap = document.createElement('div');
@@ -60,7 +59,33 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
     const main = !open ? `<button class="btn lg gilt" data-unlock>Unlock for ${c.price} ResPoints</button>`
       : inUse ? `<span class="btn lg ghost cst-inuse" aria-disabled="true">${icon('check', 's')}Your card design</span>`
         : '<button class="btn lg gilt" data-use>Use this design</button>';
-    return `<div class="cst-acts">${main}<button class="btn lg ghost" data-studio>Open in the studio</button></div>`;
+    const r = !open ? spendRule(c) : null;
+    // two ways in: ResPoints now, or spending the minimum in that place with the card
+    const ways = !open ? `<div class="cst-ways"><h3>Two ways to unlock</h3>
+      <div class="cst-way"><span class="cst-wn">1</span><div><b>With ResPoints</b><small>${c.price} ResPoints · you have ${balance()}</small></div></div>
+      ${r ? `<div class="cst-way"><span class="cst-wn">2</span><div><b>Spend ${esc(r.fmt(r.target))} ${esc(r.where)}</b><small>with your Resolute card · ${esc(r.fmt(Math.min(r.done, r.target)))} of ${esc(r.fmt(r.target))}</small>
+        <span class="cst-bar" role="progressbar" aria-label="Spent ${esc(r.where)}" aria-valuemin="0" aria-valuemax="${r.target}" aria-valuenow="${Math.min(r.done, r.target)}"><i style="width:${Math.min(100, (r.done / r.target) * 100).toFixed(1)}%"></i></span>
+        <button type="button" class="btn sm ghost cst-demo" data-demo-spend>${icon('plus', 's')}Add a demo purchase ${esc(r.where)}</button>
+        <small class="cst-dn">Demo: the card is not live, so this adds pretend spending to show how unlocking works. No money moves.</small></div></div>` : ''}
+    </div>` : '';
+    return `<div class="cst-acts">${main}<button class="btn lg ghost" data-studio>Open in the studio</button></div>${ways}`;
+  };
+  /** What the card is made of and how it behaves. Physical cards are planned, so their lines say so. */
+  const specs = (d) => {
+    const c = d.col, t = tierOf(c);
+    const art = { plate: 'Oil-style painting, made in Higgsfield from our own brief', dhaka: 'Dhaka weave, drawn in code', mandala: 'Fine gold line, drawn in code', fluid: 'Flowing colour, drawn in code' }[d.art] || 'Artwork';
+    const rows = [
+      ['Card', 'Virtual debit card (demo)'],
+      ['Line-up', `${c.country || 'Nepal'} · ${c.name} collection`],
+      ['Tier', `${t.name}`],
+      ['Artwork', art],
+      ['Finish', d.art === 'fluid' ? 'Gloss, with moving light' : 'Matte, gold rim, moving light'],
+      ['Physical card', `Planned · ${t.id === 'premium' ? 'metal' : t.id === 'plus' ? 'recycled plastic, soft-touch' : 'recycled plastic'}`],
+      ['Size', 'Standard bank card, 85.6 × 54 mm'],
+      ['Pay', 'Contactless and online, when live'],
+      ['Currency', `${countryBy(c.country || 'Nepal').ccy}, and others at the exchange rate`],
+    ];
+    return `<div class="cst-specs"><h3>Card specs</h3><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`;
   };
   // the tier's backdrop: a short silent loop made in Higgsfield (assets/cards/tier-<id>.mp4), the same
   // motion for every tier with small changes (dust, glow, gold). It cross-fades when the tier changes.
@@ -76,7 +101,7 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
     next.animate([{ opacity: prev ? 0 : 0 }, { opacity: 0.9 }], { duration: prev ? 700 : 500, easing: 'ease-in-out', fill: 'forwards' });
     if (prev) prev.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => { if (curVid !== prev) prev.pause(); }, () => {});
   };
-  const fill = (d) => {
+  const fill = (d, quiet = false) => {
     const c = d.col, t = tierOf(c), sibs = c.designs;
     if (wrap.dataset.tier !== t.id) setVideo(t.id);
     wrap.dataset.tier = t.id;
@@ -89,9 +114,10 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
       ${actions(d)}
       <div class="cst-ben"><h3>${esc(t.name)} benefits <small>demo</small></h3><ul>${TIER_ROWS.slice(2).map(([f, ...v]) => { const x = v[TIERS.findIndex((q) => q.id === t.id)]; return x === false ? '' : `<li><span>${esc(f)}</span><b>${x === true ? icon('check', 's tt-y') : esc(x)}</b></li>`; }).join('')}</ul></div>
       <div class="cst-txt"><h3>The theme</h3><p>${esc(c.story || c.sub)}</p><h3>Why choose it</h3><p>${esc(c.why || '')}</p></div>
+      ${specs(d)}
       <h3 class="cst-th">Standard, Plus and Premium</h3>
       ${tierTableHTML(t.id)}`;
-    if (!still) body.querySelectorAll('.cst-id, .cst-sib, .cst-acts, .cst-ben, .cst-txt, .cst-th, .tt').forEach((el, j) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 140 + j * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    if (!still && !quiet) body.querySelectorAll('.cst-id, .cst-sib, .cst-acts, .cst-ways, .cst-ben, .cst-txt, .cst-specs, .cst-th, .tt').forEach((el, j) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 140 + j * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   };
 
   // the entrance: from the gallery card to the centre, with one full turn on the way
@@ -149,6 +175,7 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
     const st = e.target.closest('[data-step]'); if (st) { const dir = Number(st.dataset.step); show(idx + dir, dir); return; }
     const g = e.target.closest('[data-go]'); if (g) { const j = ALL.findIndex((d) => d.id === g.dataset.go); show(j, j > idx ? 1 : -1); return; }
     if (e.target.closest('[data-use]')) { onUse?.(ALL[idx]); fill(ALL[idx]); return; }
+    if (e.target.closest('[data-demo-spend]')) { const c = ALL[idx].col, r = spendRule(c); if (!r) return; addDemoSpend(c, Math.ceil(r.target / 4)); const now = unlocked(c); onSpend?.(c, now); fill(ALL[idx], true); return; }
     if (e.target.closest('[data-unlock]')) { onUnlock?.(ALL[idx].col, () => fill(ALL[idx])); return; }
     if (e.target.closest('[data-studio]')) { const j = idx; from = null; close().then(() => onStudio?.(j)); }
   });

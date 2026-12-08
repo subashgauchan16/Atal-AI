@@ -2,7 +2,8 @@
 // happen in this app (a completed profile, savings goals, a statement, two-step sign-in), never for
 // trading or for how often anyone trades. Spending them unlocks card design collections.
 import { store } from '../lib/dom.js';
-import { isGuest, displayName, settings, homeCity } from './account.js';
+import { isGuest, displayName, settings, homeCity, homeCountryName } from './account.js';
+import { homeCode, fmtIn } from './currency.js';
 import { getFlow, goals } from '../views/cashflow.js';
 
 export const EARN = [
@@ -83,31 +84,31 @@ export const cityCountry = (name) => { const n = String(name || '').trim().toLow
 export const COLLECTIONS = [
   // Gaun: a painted Nepali hill village under the Himal. AI-generated in Higgsfield from the project's
   // own brief, then cropped to the card and given one smooth fade from the left in code.
-  { id: 'gaun', name: 'Gaun', sub: 'Village life under the Himal', price: 0, tier: 'standard',
+  { id: 'gaun', country: 'Nepal', name: 'Gaun', sub: 'Village life under the Himal', price: 0, tier: 'standard',
     story: 'A hill village in warm oil paint. Terraced fields, a woman in a red sari with a phuli leading white cows home, and the Himal standing behind them.',
     why: 'The Nepal many people grew up in, or grew up hearing about. Every account starts with it, free.', designs: [
     { id: 'gaun', name: 'Gaun', en: 'village', art: 'plate', src: 'assets/cards/gaun-village.webp', c: ['#0b0a08', '#e3b46a', '#050404'] }] },
-  { id: 'himal', name: 'Himal', sub: 'Sagarmatha at four hours of the day', price: 0, tier: 'standard',
+  { id: 'himal', country: 'Nepal', name: 'Himal', sub: 'Sagarmatha at four hours of the day', price: 0, tier: 'standard',
     story: 'One mountain in four moods. Sagarmatha at last light, first light, by night and under fresh snow, each held in still water below.',
     why: 'Choose the hour that feels like you. All four are free.', designs: [
     { id: 'sagarmatha', name: 'Sagarmatha', en: 'Everest at last light', art: 'plate', src: 'assets/cards/himal-sagarmatha.webp', c: ['#1a1226', '#e0b070', '#08060d'] },
     { id: 'dawn', name: 'Bihani', en: 'first light', art: 'plate', src: 'assets/cards/himal-dawn.webp', c: ['#141a30', '#e2c2b0', '#070912'] },
     { id: 'night', name: 'Raat', en: 'night', art: 'plate', src: 'assets/cards/himal-night.webp', c: ['#0a1230', '#9fb4e0', '#04060f'] },
     { id: 'glacier', name: 'Hiun', en: 'snow', art: 'plate', src: 'assets/cards/himal-glacier.webp', c: ['#16222e', '#c2d2de', '#0a1016'] }] },
-  { id: 'dhaka', name: 'Dhaka', sub: 'Woven in the manner of Nepal’s dhaka cloth', price: 0, tier: 'standard',
+  { id: 'dhaka', country: 'Nepal', name: 'Dhaka', sub: 'Woven in the manner of Nepal’s dhaka cloth', price: 0, tier: 'standard',
     story: 'The diamond pattern of dhaka, the handwoven cloth of the topi and the shawl, redrawn thread by thread over a deep ground.',
     why: 'Heritage you can carry, in three colours. Free.', designs: [
     { id: 'crimson', name: 'Rato', en: 'red', art: 'dhaka', c: ['#5c1119', '#c9a45e', '#1b0a0c', '#a5262f'] },
     { id: 'ivory', name: 'Lalupate', en: 'poinsettia red', art: 'dhaka', c: ['#33101b', '#c9a45e', '#12080b', '#7d2334'] },
     { id: 'graphite', name: 'Kalo', en: 'black', art: 'dhaka', c: ['#161514', '#cdae74', '#2d2a27', '#7b1d25'] }] },
-  { id: 'mandala', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine gold line', price: 500, tier: 'premium',
+  { id: 'mandala', country: 'Nepal', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine gold line', price: 500, tier: 'premium',
     story: 'The Resolute seal grown into rings of fine gold line, on black, deep blue or charcoal. The most detailed drawing in the set.',
     why: 'For a card that feels like an heirloom, with Premium benefits: no monthly cap on fee-free transfers abroad.', designs: [
     { id: 'gold', name: 'Sunaulo', en: 'golden', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
     { id: 'lapis', name: 'Nilo', en: 'blue', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
     { id: 'ivorym', name: 'Koila', en: 'charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
   ...CITY_COLLECTIONS,
-  { id: 'monsoon', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, tier: 'plus',
+  { id: 'monsoon', country: 'Nepal', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, tier: 'plus',
     story: 'Colour that runs like monsoon rain over the valley. Lake, sky and fire, poured rather than painted.',
     why: 'For people who like their card abstract and alive.', designs: [
     { id: 'teal', name: 'Taal', en: 'lake', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
@@ -141,9 +142,50 @@ export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, 
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
 /** A city's card is free for someone whose home city it is. */
 export const isHomeCity = (col) => { const h = homeCity().trim().toLowerCase(); return !!h && !!col.city && [col.city, ...(col.aka || [])].some((n) => n.toLowerCase() === h); };
-export const unlocked = (col) => col.price === 0 || isHomeCity(col) || store.get('unlocked', []).includes(col.id);
+
+// ── Countries ─────────────────────────────────────────────────────────
+// Each country has its own line-up of cards. A person sees their country's line-up first, and their
+// card starts as their home city's card (free) or, without one, the country's own default card.
+export const COUNTRIES = [
+  { id: 'np', name: 'Nepal', ccy: 'NPR', def: 'gaun' },
+  { id: 'uk', name: 'United Kingdom', ccy: 'GBP', def: 'london' },
+];
+export const countryBy = (name) => COUNTRIES.find((c) => c.name === name || c.id === name) || COUNTRIES[0];
+/** Cities with a card in a country, for the sign-up suggestions. */
+export const citiesIn = (country) => CITIES.filter((c) => c[2] === countryBy(country).name).map((c) => c[1]);
+/** The person's country: as chosen at sign-up, else their home city's, else their currency's. */
+export function homeCountry() {
+  const n = homeCountryName() || cityCountry(homeCity());
+  if (n) return countryBy(n);
+  return homeCode() === 'GBP' ? countryBy('uk') : countryBy('np');
+}
+const homeCol = () => COLLECTIONS.find((c) => isHomeCity(c));
+/** The card a person starts with: their home city's, or their country's default. */
+export const defaultDesign = () => homeCol()?.designs[0].id || homeCountry().def;
+/** A country's line-up, home city first. */
+export function lineup(country = homeCountry().name) {
+  const n = countryBy(country).name, h = homeCol();
+  return DESIGNS.filter((d) => d.col.country === n).sort((a, b) => (b.col === h) - (a.col === h));
+}
+
+// ── Unlock by spending there ──────────────────────────────────────────
+// Besides ResPoints, a collection can be unlocked by spending a minimum with the card: in that city for
+// a city card, anywhere in the country for the others. Amounts are in the country's currency.
+// DEMO: no card is live, so progress comes only from the demo button in the showcase.
+const SPEND = { city: { NPR: 5000, GBP: 50 }, monsoon: { NPR: 10000 }, mandala: { NPR: 25000 } };
+export function spendRule(col) {
+  if (!col.price) return null;
+  const ccy = countryBy(col.country).ccy, t = (col.city ? SPEND.city : SPEND[col.id])?.[ccy];
+  if (!t) return null;
+  return { ccy, target: t, where: col.city ? `in ${col.city}` : `anywhere in ${col.country}`, done: spentIn(col), fmt: (v) => fmtIn(ccy, v, { dp: 0 }) };
+}
+export const spentIn = (col) => store.get('spend_unlock', {})[col.id] || 0;
+export function addDemoSpend(col, amount) { const m = store.get('spend_unlock', {}); m[col.id] = Math.round((m[col.id] || 0) + amount); store.set('spend_unlock', m); }
+const spendDone = (col) => { const r = spendRule(col); return !!r && r.done >= r.target; };
+
+export const unlocked = (col) => col.price === 0 || isHomeCity(col) || col.designs.some((d) => d.id === homeCountry().def && !homeCol()) || store.get('unlocked', []).includes(col.id) || spendDone(col);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
-export const chosen = () => store.get('carddesign', 'gaun');
+export const chosen = () => store.get('carddesign', '') || defaultDesign();
 export const choose = (id) => store.set('carddesign', id);
 
 // ── Sample partner offers: invented merchants with monogram logos, no real companies ──

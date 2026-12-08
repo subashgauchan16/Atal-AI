@@ -32,13 +32,13 @@ const nameFromEmail = (email) => titleCase(email.split('@')[0].replace(/[._-]+/g
 
 /** Accounts known to this browser: email → name. No passwords. */
 const accounts = () => store.get('accounts', {});
-export function createAccount({ name, email, city = '' }) {
-  const a = accounts(); a[email.toLowerCase()] = { name: name.trim(), city: city.trim() }; store.set('accounts', a);
-  return startSession({ name: name.trim(), email, city: city.trim() });
+export function createAccount({ name, email, city = '', country = '' }) {
+  const a = accounts(); a[email.toLowerCase()] = { name: name.trim(), city: city.trim(), country }; store.set('accounts', a);
+  return startSession({ name: name.trim(), email, city: city.trim(), country });
 }
 export function signIn({ email }) {
   const known = accounts()[email.toLowerCase()];
-  return startSession({ name: known?.name || nameFromEmail(email), email, city: known?.city || '' });
+  return startSession({ name: known?.name || nameFromEmail(email), email, city: known?.city || '', country: known?.country || '' });
 }
 export function startGuest() { return startSession({ name: '', email: '', guest: true }); }
 function startSession(s) { const v = { ...s, at: Date.now() }; store.set('session', v); return v; }
@@ -51,6 +51,8 @@ export function signOut() { store.set('session', null); }
 
 /** The home city given at sign-up, if any. Its city card is free (services/rewards.js). */
 export const homeCity = () => (session()?.guest ? '' : session()?.city || '');
+/** The country chosen at sign-up ('Nepal' or 'United Kingdom'), if any. Its card line-up comes first. */
+export const homeCountryName = () => (session()?.guest ? '' : session()?.country || '');
 
 export const displayName = () => { const s = session(); return s?.guest ? 'Guest' : s?.name || ''; };
 export const firstName = () => (session()?.guest ? '' : (session()?.name || '').split(/\s+/)[0]);
