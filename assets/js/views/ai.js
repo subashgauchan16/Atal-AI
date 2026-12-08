@@ -29,7 +29,7 @@ export function mount(root) {
   root.innerHTML = `<div class="page ai-pg">
     <header class="ai-hero">
       <div class="ai-md" aria-hidden="true">${mandalaSVG({ size: 420, r0: 70, id: 'aim' })}</div>
-      <span class="ai-face">${avatarHTML('resolute', { size: 104, label: 'Resolute AI' })}</span>
+      <span class="ai-face ai-sprite" role="img" aria-label="Resolute AI"><span class="ai-sprite-fb">${avatarHTML('resolute', { size: 104, label: 'Resolute AI' })}</span><span class="ai-sprite-gl" data-sprite aria-hidden="true"></span></span>
       <h1>${firstName() ? `How can I help, ${esc(firstName())}?` : 'How can I help?'}</h1>
       <p>Ask about your money, a market or a money question. Every figure shows its working.</p>
       <a class="ai-plan" href="#plans">${icon('star', 's')}<span>${esc(aiPlan().name)} · ${esc(rqLabel(m))}</span><b>${aiPlan().id === 'plus' ? 'Manage' : 'See AI Plus'}</b></a>
@@ -66,5 +66,15 @@ export function mount(root) {
     const q = e.target.closest('[data-q]'); if (q) startResearch(q.dataset.q);
   });
   if (!matchMedia('(max-width: 900px)').matches) setTimeout(() => $('#p-ai')?.focus({ preventScroll: true }), 50);
-  return {};
+  // Cobalt Sprite (Originkit), loaded only on this page: React and the component come in one bundle,
+  // so Home and the money screens stay light. The avatar shows until it is ready, and stays if WebGL
+  // or the bundle is not available.
+  let stopSprite = null, gone = false;
+  const spot = root.querySelector('[data-sprite]');
+  if (spot) import('../vendor/originkit.js').then(({ mountCobaltSprite }) => {
+    if (gone) return;
+    stopSprite = mountCobaltSprite(spot, { background: '#070706', scale: 100, follow: 'page', frost: 5 });
+    requestAnimationFrame(() => spot.closest('.ai-sprite')?.classList.add('on'));
+  }).catch(() => {});
+  return { unmount: () => { gone = true; stopSprite?.(); } };
 }
