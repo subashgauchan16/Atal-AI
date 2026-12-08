@@ -12,8 +12,8 @@
 // they are never described as payments made with this card.
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
-import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, isHomeCity, tierOf, COUNTRIES, countryBy, homeCountry, lineup } from '../services/rewards.js';
-import { openStory, tierTableHTML } from './cardstory.js';
+import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, COUNTRIES, countryBy, homeCountry, lineup, KINDS, kindOf, statusOf, stamps } from '../services/rewards.js';
+import { openStory, collectionsHTML } from './cardstory.js';
 import { cardState, setCard, cardRows, cardSpend, LIMITS, CONTROLS } from '../services/cards.js';
 import { cardHTML, setFrozen, setDetails, setLocked } from '../ui/cardart.js';
 import { attachLight, setStreak, REST } from '../ui/cardlight.js';
@@ -205,11 +205,13 @@ function studio(root, arg) {
     <div class="cd-dots" aria-hidden="true">${COLS.map((c) => `<span class="cd-dg">${c.designs.map((d) => `<i data-dot="${d.id}"></i>`).join('')}</span>`).join('')}</div>
     <div class="cd-acts"></div>
     <p class="cd-note">${icon('info', 's')}Designs for a demonstration card. No card has been issued, and the back shows placeholders, never a real number.</p>
-    <section class="cd-tiers" aria-labelledby="tierT"><h2 id="tierT">Standard, Plus and Premium</h2><p>Every design belongs to a tier, and the tier sets your benefits for sending money abroad. Tap any card below to see it up close.</p>${tierTableHTML()}</section>
-    <section class="cd-gal" aria-labelledby="galT"><h2 id="galT">${esc(country.name)} line-up</h2>
-      ${COLS.map((c) => `<div class="cg" data-col="${c.id}"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-t t-${tierOf(c).id}">${esc(tierOf(c).name)}</span><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
-        <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${thumb(cardHTML(d, { label: false, lite: true }))}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}
-    </section>
+    <a class="cd-pass" href="#passport"><span class="cd-pass-i">${icon('globe')}</span><span><b>Resolute Passport</b><small>${stamps().length} stamp${stamps().length === 1 ? '' : 's'} · private</small></span>${icon('chevr', 's')}</a>
+    ${KINDS.map((k) => { const cols = COLS.filter((c) => c.kind === k.id); if (!cols.length) return ''; return `<section class="cd-gal" aria-labelledby="gal-${k.id}">
+      <div class="cd-kh"><h2 id="gal-${k.id}">${esc(k.name)} collection${k.id === 'passport' ? ` <small>${esc(country.name)} · ${esc(country.collection)}</small>` : ''}</h2><p>${esc(k.line)}. ${esc(k.how)}.</p></div>
+      ${cols.map((c) => { const st = statusOf(c); return `<div class="cg" data-col="${c.id}"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-p ${st.cls}">${esc(st.text)}</span></div><small>${esc(c.sub)}</small>
+        <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)}, ${esc(k.name)} collection">${thumb(cardHTML(d, { label: false, lite: true, locked: !unlocked(c) }))}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`; }).join('')}
+    </section>`; }).join('')}
+    <section class="cd-tiers" aria-labelledby="tierT"><h2 id="tierT">Three collections</h2><p>Loyalty earns privileges. Experience builds identity.</p>${collectionsHTML()}    </section>
   </div>`;
 
   const stage = root.querySelector('.cd-stage'), cards = [...root.querySelectorAll('.cd-card')];
@@ -325,7 +327,7 @@ function studio(root, arg) {
     };
   };
   const head = () => {
-    const d = ALL[idx], c = d.col, txt = `<h1>${esc(c.name)}</h1><p>${esc(c.sub)} · <b>${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `Unlock collection for ${c.price} ResPoints`}</b></p>`;
+    const d = ALL[idx], c = d.col, txt = `<h1>${esc(c.name)}</h1><p>${esc(kindOf(c).name)} · ${esc(c.sub)} · <b>${esc(statusOf(c).text)}</b></p>`;
     const [a, b] = root.querySelectorAll('.cd-l'), on = a.classList.contains('on') ? a : b, off = on === a ? b : a;
     if (lastCol === c.id) { on.innerHTML = txt; return; }
     lastCol = c.id; off.innerHTML = txt; off.classList.add('on'); on.classList.remove('on');
@@ -334,7 +336,7 @@ function studio(root, arg) {
     const d = ALL[idx], c = d.col, inUse = chosen() === d.id;
     root.querySelector('.cd-acts').innerHTML = `<div class="cd-name"><b>${esc(d.name)}</b>${d.en ? `<small>${esc(d.en)}</small>` : ''}${inUse ? '<span class="tag ok">In use</span>' : ''}</div>
       <div class="cd-btns"><button class="btn lg" data-flip>${icon('refresh', 's')}${flipped ? 'Show front' : 'Show back'}</button>
-      ${unlocked(c) ? (inUse ? '<a class="btn lg gilt" href="#cards" data-back>Back to your card</a>' : '<button class="btn lg gilt" data-use>Use this design</button>') : `<button class="btn lg gilt" data-unlock aria-label="Unlock the ${esc(c.name)} collection for ${c.price} ResPoints">${icon('lock', 's')}Unlock · ${c.price} pts</button>`}</div>`;
+      ${unlocked(c) ? (inUse ? '<a class="btn lg gilt" href="#cards" data-back>Back to your card</a>' : '<button class="btn lg gilt" data-use>Use this design</button>') : (c.kind === 'design' ? `<button class="btn lg gilt" data-unlock aria-label="Unlock the ${esc(c.name)} collection for ${c.price} ResPoints">${icon('lock', 's')}Unlock · ${c.price} pts</button>` : `<button class="btn lg gilt" data-how>${icon(c.kind === 'passport' ? 'globe' : 'star', 's')}${c.kind === 'passport' ? 'How to earn it' : 'See the milestone'}</button>`)}</div>`;
   };
   const setFlip = (on) => { flipped = on; centre().classList.toggle('flipped', on); actions(); };
   /** Leave for the card screen. The centre card travels there when it is the card in use. */
@@ -366,16 +368,17 @@ function studio(root, arg) {
     if (e.target.closest('[data-flip]')) { setFlip(!flipped); return; }
     if (e.target.closest('[data-use]')) { choose(ALL[idx].id); toast(`${ALL[idx].name} is your card design`); actions(); leave(); return; }
     if (e.target.closest('[data-unlock]')) { unlockSheet(ALL[idx].col, () => refreshLocks()); return; }
+    if (e.target.closest('[data-how]')) { const k = idx; openStory(k, { list: ALL, from: centre(), onUse: (d) => { choose(d.id); toast(`${d.name} is your card design`); actions(); }, onUnlock: (col, done) => unlockSheet(col, () => { refreshLocks(); done(); }), onStudio: () => {}, onEarn: () => refreshLocks() }); return; }
     const g = e.target.closest('[data-open]');
     if (g) { const j = ALL.findIndex((d) => d.id === g.dataset.open); openStory(j, { list: ALL,
       from: g.querySelector('.vc'),
       onUse: (d) => { choose(d.id); toast(`${d.name} is your card design`); if (ALL[idx].id === d.id) actions(); },
       onUnlock: (col, done) => unlockSheet(col, () => { refreshLocks(); done(); }),
-      onSpend: (col, now) => { if (now) { refreshLocks(); toast(`${col.name} unlocked by spending there`); } },
+      onEarn: () => refreshLocks(),
       onStudio: (k) => openFromGallery(root.querySelector(`[data-open="${ALL[k].id}"]`), k),
     }); return; }
   });
-  const refreshLocks = () => { cards.forEach((c, i) => { const open = unlocked(ALL[i].col); setLocked(c.firstElementChild, !open); if (open) c.setAttribute('aria-label', c.getAttribute('aria-label').replace(/, locked$/, '')); }); root.querySelectorAll('.cg').forEach((g) => { const p = g.querySelector('.cg-p'), c = COLS.find((x) => x.id === g.dataset.col); if (c.price && unlocked(c)) { p.textContent = 'Unlocked'; p.classList.add('own'); } }); lastCol = null; head(); actions(); };
+  const refreshLocks = () => { cards.forEach((c, i) => { const open = unlocked(ALL[i].col); setLocked(c.firstElementChild, !open); if (open) c.setAttribute('aria-label', c.getAttribute('aria-label').replace(/, locked$/, '')); }); root.querySelectorAll('.cg').forEach((g) => { const p = g.querySelector('.cg-p'), c = COLS.find((x) => x.id === g.dataset.col), st = statusOf(c); p.textContent = st.text; p.className = `cg-p ${st.cls}`; if (unlocked(c)) g.querySelectorAll('.vc').forEach((v) => setLocked(v, false)); }); lastCol = null; head(); actions(); };
   // gallery card → carousel: the same card travels up (shared-element transition where supported)
   const openFromGallery = (btn, i) => {
     const jump = () => { cancel(); light.release(); busy = false; x = i; settle(i); paint(); root.closest('.canvas')?.scrollTo({ top: 0 }); };

@@ -14,6 +14,7 @@ import { askQuick } from '../ui/quickask.js';
 import { getFlow } from './cashflow.js';
 import { firstName } from '../services/account.js';
 import { t } from '../services/plugins.js';
+import { aiPlan } from '../services/aiplan.js';
 
 let cat = 'today';
 const MONEY = [
@@ -31,6 +32,7 @@ export function mount(root) {
       <span class="ai-face">${avatarHTML('resolute', { size: 104, label: 'Resolute AI' })}</span>
       <h1>${firstName() ? `How can I help, ${esc(firstName())}?` : 'How can I help?'}</h1>
       <p>Ask about your money, a market or a money question. Every figure shows its working.</p>
+      <a class="ai-plan" href="#plans">${icon('star', 's')}<span>${esc(aiPlan().name)} · ${esc(rqLabel(m))}</span><b>${aiPlan().id === 'plus' ? 'Manage' : 'See AI Plus'}</b></a>
       <details class="ai-eng"><summary><span class="tag sim">${esc(ENGINE.label)}</span>What is answering? ${icon('chev', 's')}</summary>
         <p>${esc(ENGINE.detail)} ${esc(rqLabel(m))} is selected for when the RQ models serve; it does not change the answers yet. Nothing here is personal financial advice.</p></details>
     </header>

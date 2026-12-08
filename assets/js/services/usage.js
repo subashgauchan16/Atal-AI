@@ -3,14 +3,16 @@
 import { store } from '../lib/dom.js';
 import { RQ_MODELS, rqById } from './sample-data.js';
 
-export const PLAN = { name: 'Preview', allowance: 500, renews: 1 }; // credits a month; renews on day 1
+import { aiPlan } from './aiplan.js';
+// The AI plan's monthly credits (services/aiplan.js). AI plans never affect money features or cards.
+export const PLAN = { get name() { return aiPlan().name; }, get allowance() { return aiPlan().credits; }, renews: 1 }; // renews on day 1
 export const creditsFor = (tokens, model) => +(tokens / 1000 * rqById(model).mult).toFixed(2);
 /** Rough token estimate for the scripted preview: about 4 characters a token. */
 export const estimateTokens = (obj) => Math.max(1, Math.round(JSON.stringify(obj).length / 4));
 
 const seedLedger = () => {
   // Invented history so the usage screens are not empty: 18 days, mostly Gyan and Jyoti.
-  const out = [], now = Date.now(), mix = ['gyan', 'gyan', 'jyoti', 'gyan', 'tarka', 'jyoti', 'pragya', 'gyan', 'bodhi'];
+  const out = [], now = Date.now(), mix = ['gyan', 'gyan', 'gyan', 'tarka', 'gyan', 'gyan', 'tarka', 'gyan', 'gyan'];
   let s = 7;
   const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   for (let d = 17; d >= 0; d--) for (let k = 0, n = 1 + Math.floor(r() * 4); k < n; k++) {

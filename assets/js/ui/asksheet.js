@@ -49,7 +49,7 @@ export function screenContext() {
     insights: { label: 'Insights', icon: 'pie', prompts: ['Where did my money go?', 'What do my debts cost me?', 'What do my goals need?'] },
     cashflow: { label: 'Insights', icon: 'pie', prompts: ['Where did my money go?', 'What do my debts cost me?', 'What do my goals need?'] },
     payments: { label: 'Payments', icon: 'swap', prompts: ['Why didn’t money move?', 'How would sending money from Nepal work?', 'What are my regular payments?'] },
-    rewards: { label: 'Rewards', icon: 'star', prompts: ['How do I earn ResPoints?', 'What can points buy?', 'Do points have a cash value?'] },
+    rewards: { label: 'Rewards', icon: 'star', prompts: ['How do I earn ResPoints?', 'What can points buy?', 'How does the Passport work?'] },
     cards: { label: 'Cards', icon: 'card', prompts: ['What is a virtual card?', 'How do I unlock a card design?', 'Is this a real card?'] },
     invest: { label: 'Invest', icon: 'markets', prompts: ['How is the FTSE 100 today?', 'How is Gold today?', 'What moved today and why?'] },
   };
@@ -59,9 +59,10 @@ export function screenContext() {
 // Fixed answers for the app's own features (Rewards, Cards, demo payments)
 const FAQ = [
   [/earn (res)?points|how .*points/, { topic: 'Earning ResPoints', text: 'You earn ResPoints for everyday actions: completing your profile, setting savings goals, loading a statement and, later, card spending and learning modules. Points are never given for trading or for how often you trade.', actions: [{ label: 'Open Rewards', go: '#rewards' }] }],
-  [/points buy|spend points/, { topic: 'What points buy', text: 'In this prototype, points unlock card design collections. Partner offers are samples for now.', actions: [{ label: 'Open Cards', go: '#cards' }] }],
+  [/points buy|spend points/, { topic: 'What points buy', text: 'Points unlock Design cards such as Mandala and Barkha. Passport cards are earned where you live and use your card, and Signature cards with loyalty milestones: neither can be bought with points. Partner offers are samples for now.', actions: [{ label: 'Open Cards', go: '#cards' }] }],
+  [/passport|stamp/, { topic: 'Resolute Passport', text: 'Your Passport records the places you live in and use your card in. Living somewhere, or using your card there on 3 separate days, earns that place’s card and its local privileges, which stay yours whichever design you use. It is private by default, and any stamp can be hidden or removed.', actions: [{ label: 'Open Passport', go: '#passport' }] }],
   [/cash value/, { topic: 'Cash value', text: 'No. ResPoints in this prototype are demo points with no cash value, and they can’t be exchanged for money.' }],
-  [/virtual card|real card|card design|unlock .*design/, { topic: 'Virtual cards', text: 'A virtual card would live in the app for online payments. Here the cards are designs only: the details on the back are placeholders (•••• 0000), not a real card. Designs in a paid collection unlock with ResPoints.', actions: [{ label: 'Open Cards', go: '#cards' }] }],
+  [/virtual card|real card|card design|unlock .*design/, { topic: 'Virtual cards', text: 'A virtual card would live in the app for online payments. Here the cards are designs only: the details on the back are placeholders (•••• 0000), not a real card. Passport cards are earned by living somewhere or using the card there on separate days; Design cards unlock with ResPoints; Signature cards come with loyalty milestones.', actions: [{ label: 'Open Cards', go: '#cards' }] }],
   [/didn.t money move|no money|money move/, { topic: 'Why no money moved', text: 'Payments in Resolute are a demo. No bank or payment provider is connected, so every top-up, payment and request is recorded in this browser only. A licensed partner would move real money.', actions: [{ label: 'Open Payments', go: '#payments' }] }],
   [/nepal/, { topic: 'Sending from Nepal', text: 'Money from Nepal to the UK needs a licensed bank or remitter in Nepal and a UK partner. The Pay from Nepal planner works out the rupees, fees, limits and paperwork for a payment today.', actions: [{ label: 'Open the planner', go: '#insights-nepal' }] }],
 ];

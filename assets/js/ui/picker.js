@@ -6,6 +6,7 @@ import { state, saveComposer } from '../state.js';
 import { RQ_MODELS, rqById, rqLabel } from '../services/sample-data.js';
 import { avatarHTML, setAvatarState, LOOK } from './avatars.js';
 import { openSheet, closeSheet } from './sheet.js';
+import { canUse, planFor, aiPlan } from '../services/aiplan.js';
 
 const EXPR = [['idle', 'Idle'], ['listening', 'Listening'], ['thinking', 'Thinking'], ['reasoning', 'Reasoning'], ['summarising', 'Summarising'], ['done', 'Done']];
 const pips = (n) => Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
@@ -15,7 +16,7 @@ function cardHTML(m, sel) {
   return `<div class="mpc" role="option" id="mpc-${m.id}" data-id="${m.id}" aria-selected="${sel}" aria-label="${esc(rqLabel(m))}, ${esc(m.purpose)}" style="--c1:${L.c1};--c2:${L.c2}">
     <div class="mpc-f">
       <span class="mpc-w deva" lang="ne" aria-hidden="true">${esc(m.word)}</span>
-      <span class="mpc-top"><b>RQ</b><span class="num">${esc(m.version)}</span></span>
+      <span class="mpc-top"><b>RQ</b><span class="mpc-plan ${m.plan === 'plus' ? 'plus' : ''}">${m.plan === 'plus' ? 'AI Plus' : 'AI Free'}</span><span class="num">${esc(m.version)}</span></span>
       <span class="mpc-av">${avatarHTML(m.id, { size: 112 })}</span>
       <span class="mpc-n">${esc(m.name.replace('RQ-', ''))}</span>
       <span class="mpc-p">${esc(m.purpose)}</span>
@@ -29,7 +30,7 @@ function cardHTML(m, sel) {
 export function openModelPicker({ onPick } = {}) {
   let sel = rqById(state.composer.model).id, off = null;
   const html = `<div class="mp">
-    <header class="mp-h"><h2>Choose your model</h2><p>Swipe the cards. A higher number means a larger model with more knowledge.</p></header>
+    <header class="mp-h"><h2>Choose your model</h2><p>Two models: RQ-Gyan for everyday questions, RQ-Tarka for advanced reasoning on AI Plus. You are on ${esc(aiPlan().name)}.</p></header>
     <div class="mp-track" role="listbox" aria-label="RQ models" tabindex="0" data-sh-focus aria-activedescendant="mpc-${sel}">
       ${RQ_MODELS.map((m) => cardHTML(m, m.id === sel)).join('')}
     </div>
@@ -56,8 +57,9 @@ export function openModelPicker({ onPick } = {}) {
         track.setAttribute('aria-activedescendant', 'mpc-' + id);
         b.querySelectorAll('[data-dot]').forEach((d) => d.classList.toggle('on', d.dataset.dot === id));
         info.innerHTML = `<p class="mp-say"><span class="deva" lang="ne">${esc(m.word)}</span> <span>${esc(m.say)} · “${esc(m.gloss)}”</span></p><p>${esc(m.about)}</p><p class="mp-try"><span>Good for</span>${esc(m.pick)}</p>`;
-        const now = rqById(state.composer.model).id === id;
-        use.textContent = now ? `Using ${rqLabel(m)}` : `Use ${rqLabel(m)}`;
+        const now = rqById(state.composer.model).id === id, ok = canUse(id);
+        use.textContent = now ? `Using ${rqLabel(m)}` : ok ? `Use ${rqLabel(m)}` : `${rqLabel(m)} needs ${planFor(id).name} · see plans`;
+        use.dataset.locked = ok ? '' : '1';
         use.classList.toggle('is-cur', now);
         cards.forEach((c) => setAvatarState(c, c.dataset.id === id ? xstate : 'idle'));
       };
@@ -91,6 +93,7 @@ export function openModelPicker({ onPick } = {}) {
         setAvatarState(cards.find((c) => c.dataset.id === sel), xstate);
       });
       use.addEventListener('click', () => {
+        if (use.dataset.locked) { closeSheet(); location.hash = '#plans'; return; }
         const m = rqById(sel);
         state.composer.model = m.id; saveComposer();
         closeSheet();

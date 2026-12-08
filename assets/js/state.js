@@ -31,7 +31,7 @@ export const state = {
   fail: false,
   riskMode: 'simulation',
   scenario: { rate: 0.5, equity: -10, fx: 0 },
-  compare: ['preview', 'gyan', 'jyoti'],
+  compare: ['preview', 'gyan', 'tarka'],
   model: 'gyan',
 };
 

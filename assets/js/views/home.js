@@ -17,7 +17,7 @@ import { ENGINE } from '../services/ai-service.js';
 import { reducedMotion } from '../ui/spring.js';
 import { money, hidden, setHidden, sourceTag, recent, txRow, openTxn, spending, spendBar, goals, goalCard, countUp } from '../ui/money.js';
 import { cardHTML } from '../ui/cardart.js';
-import { homeCode } from '../services/currency.js';
+import { homeCode, home } from '../services/currency.js';
 import { goWithCard } from '../ui/cardnav.js';
 import { cardState } from '../services/cards.js';
 import { designById, chosen } from '../services/rewards.js';
@@ -33,7 +33,7 @@ function headerHTML() {
   const bal = f?.lastBal;
   return `<div class="hx-md" aria-hidden="true">${MD}</div>
     <span class="hx-acct">${s ? (flowIsSample() ? 'Invented statement' : 'Your statement') : 'No account connected'} · ${homeCode()}${bal != null ? `<button class="hx-eye" data-hide aria-pressed="${hide}" aria-label="${hide ? 'Show balance' : 'Hide balance'}">${icon(hide ? 'eyeoff' : 'eye', 's')}</button>` : ''}</span>
-    <b class="hx-bal num" ${bal != null ? 'data-bal' : ''}>${bal == null ? '£ —' : hide ? '<span class="mask">••••••</span>' : esc(money(bal))}</b>
+    <b class="hx-bal num" ${bal != null ? 'data-bal' : ''}>${bal == null ? `${esc(home().sym.trim())} —` : hide ? '<span class="mask">••••••</span>' : esc(money(bal))}</b>
     <span class="hx-sub">${f ? (bal != null ? `Closing balance on ${short(f.rows.at(-1).date)} ${f.rows.at(-1).date.getFullYear()}` : 'This statement has no balance column') : 'Load a statement to see your balance here'}</span>
     <button class="hx-pill" data-accts aria-haspopup="dialog">${icon('bank', 's')}Accounts${icon('chev', 's')}</button>
     <div class="qx" role="group" aria-label="Quick actions">

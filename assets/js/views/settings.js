@@ -7,9 +7,10 @@ import { summary, statement, PLAN } from '../services/usage.js';
 import { renderTop } from '../ui/shell.js';
 import { settings, setSetting, session, isGuest, displayName, initials, updateProfile, signOut } from '../services/account.js';
 import { CURRENCIES, homeCode } from '../services/currency.js';
+import { AI_PLANS, aiPlan, setAiPlan, AI_NOTE } from '../services/aiplan.js';
 
 const SECTIONS = [
-  ['account', 'Account', 'user'], ['plan', 'Plan and usage', 'coin'], ['org', 'Organisation', 'agents'], ['security', 'Security', 'lock'], ['assistant', 'Assistant', 'models'],
+  ['account', 'Account', 'user'], ['plan', 'AI plan and usage', 'coin'], ['org', 'Organisation', 'agents'], ['security', 'Security', 'lock'], ['assistant', 'Assistant', 'models'],
   ['appearance', 'Appearance', 'eye'], ['notifications', 'Notifications', 'bell'], ['privacy', 'Data and privacy', 'shield'], ['about', 'About', 'info'],
 ];
 let root, sec = 'account', armDelete = false;
@@ -136,7 +137,7 @@ function onClick(e) {
   const s = e.target.closest('[data-sec]');
   if (s) { sec = s.dataset.sec; armDelete = false; try { sessionStorage.setItem('rqai2:settab', sec); } catch { /* ignore */ } render(); root.querySelector(`[data-sec="${sec}"]`)?.focus(); return; }
   const g = e.target.closest('[data-seg]');
-  if (g && !g.disabled) { setSetting(g.dataset.seg, g.dataset.v); if (g.dataset.seg === 'edition') { emit('all'); toast(`Previewing the ${EDITIONS[g.dataset.v].name} edition`); return; } render(); toast('Saved'); return; }
+  if (g && !g.disabled) { setSetting(g.dataset.seg, g.dataset.v); if (g.dataset.seg === 'aiPlan') { if (g.dataset.v === 'free' && state.composer.model !== 'gyan') { state.composer.model = 'gyan'; saveComposer(); } toast(g.dataset.v === 'plus' ? 'AI Plus on (demo). Nothing was charged.' : 'Back on AI Free'); } if (g.dataset.seg === 'edition') { emit('all'); toast(`Previewing the ${EDITIONS[g.dataset.v].name} edition`); return; } render(); toast('Saved'); return; }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   const k = a.dataset.act;
@@ -168,14 +169,14 @@ function planBody() {
   const max = Math.max(1, ...s.byModel.map((m) => m.credits));
   const meter = `<div class="pl-meter"><div class="pl-top"><div><b>${cr(s.left)}</b><span> credits left of ${cr(s.allowance)}</span></div><span class="ink3">${cr(s.used)} used this month · renews on the 1st</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>`;
   const models = `<table class="tbl pl-tbl"><thead><tr><th>Model</th><th>Multiplier</th><th>Answers</th><th>Tokens</th><th style="text-align:left;width:34%">Credits this month</th></tr></thead><tbody>${s.byModel.map((m) => `<tr><td><b>${esc(m.name)} ${esc(m.version)}</b></td><td class="mono">${m.mult}×</td><td class="mono">${m.answers}</td><td class="mono">${m.tokens.toLocaleString('en-GB')}</td><td style="text-align:left"><span class="pl-row"><i style="width:${m.credits / max * 100}%"></i><span class="mono">${cr(m.credits)}</span></span></td></tr>`).join('')}</tbody></table>`;
-  const head = card(cloud ? `Everyday plan · ${PLAN.name}` : `${EDITIONS[settings.edition].name} licence · ${PLAN.name}`, meter
+  const head = card(cloud ? `AI plan · ${PLAN.name}` : `${EDITIONS[settings.edition].name} licence · ${PLAN.name}`, row('Your AI plan', `Sets the RQ model and monthly credits. ${AI_NOTE}`, seg('aiPlan', AI_PLANS.map((p) => [p.id, p.name]), aiPlan().id, 'AI plan')) + meter
     + row('How credits are spent', 'Each answer spends its tokens ÷ 1,000 × the model’s multiplier. The meter keeps counts only, never your words.', `<span class="tag">Illustrative rates</span>`)
     + (cloud
       ? row('Top up', 'Add credits for this month. Payment goes through the payment provider; card details never reach Resolute Quant.', `<button class="btn" data-act="topup">${icon('plus', 's')}Top up</button>`)
         + row('At the limit', 'What happens when credits run out.', seg('cap', [['stop', 'Stop'], ['ask', 'Ask me'], ['topup', 'Auto top-up']], settings.cap, 'At the limit'))
       : row('Licence file', 'Credits arrive as a file signed by Resolute Quant and are checked offline. Nothing connects out.', `<button class="btn" data-act="licence">${icon('file', 's')}Load licence file</button>`)
         + row('Monthly statement', 'A signed file of counts (tokens, model, credits) that your admin reviews and sends. It holds no questions or answers.', `<button class="btn" data-act="statement">${icon('down', 's')}Export statement</button>`)),
-    'Usage history before today is invented sample data for the prototype.') + `<div style="margin:-4px 0 16px"><a class="btn" href="#plans">${icon('coin', 's')}Compare plans</a></div>`;
+    'Usage history before today is invented sample data for the prototype.') + `<div style="margin:-4px 0 16px"><a class="btn" href="#plans">${icon('coin', 's')}Compare AI plans</a></div>`;
   return head + card('Usage by model, this month', models) + (cloud ? card('Invoices', `<p class="st-p">No invoices yet. They appear here once billing is live.</p>`) : '');
 }
 

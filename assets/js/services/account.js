@@ -10,7 +10,7 @@ export const SETTINGS_DEFAULTS = {
   motion: 'system', intro: true, crest: true,
   notifyAlerts: true, notifyForecasts: true, digest: false,
   analytics: false,
-  currency: 'GBP',
+  currency: 'GBP', aiPlan: 'free',
 };
 
 export const settings = { ...SETTINGS_DEFAULTS, ...store.get('settings', {}) };

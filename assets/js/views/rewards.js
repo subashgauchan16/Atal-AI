@@ -1,5 +1,5 @@
 // Rewards: ResPoints balance, how points are earned (only for everyday actions, never for trading),
-// sample partner offers and a feature card for something points can buy.
+// sample partner offers, the way into the Passport, and a Design collection points can unlock.
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
 import { EARN, NEVER, earned, spent, balance, PARTNERS, COLLECTIONS, unlocked } from '../services/rewards.js';
@@ -17,9 +17,11 @@ export function mount(root) {
       <span class="rw-s">${earned()} earned · ${spent()} spent · <span class="tag sim">Demo points, no cash value</span></span>
     </header>
 
+    <a class="cd-pass rw-pass" href="#passport"><span class="cd-pass-i">${icon('globe')}</span><span><b>Resolute Passport</b><small>Earn regional cards where you live and travel. They cannot be bought.</small></span>${icon('chevr', 's')}</a>
+
     <section class="rw-feat" aria-labelledby="ftT">
       <div class="rw-fa">${cardHTML(feat.designs[0], { label: false })}${cardHTML(feat.designs[1], { label: false })}</div>
-      <div class="rw-fb"><span class="rw-k">Featured</span><h2 id="ftT">${esc(feat.name)} card collection</h2><p>${esc(feat.sub)}. Three virtual card designs.</p>
+      <div class="rw-fb"><span class="rw-k">Design collection</span><h2 id="ftT">${esc(feat.name)}</h2><p>${esc(feat.sub)}. Three virtual card designs. ResPoints unlock Design cards only; Passport and Signature cards are earned.</p>
         ${unlocked(feat) ? '<span class="tag ok">Unlocked</span>' : `<div class="rw-prog" role="img" aria-label="${Math.min(bal, feat.price)} of ${feat.price} points"><i style="--p:${Math.min(100, bal / feat.price * 100).toFixed(1)}%"></i></div><small>${bal >= feat.price ? 'You have enough points.' : `${feat.price - bal} more points to go`}</small>`}
         <a class="btn gilt" href="#cards-${feat.designs[0].id}">${unlocked(feat) ? 'View designs' : `Unlock for ${feat.price} ResPoints`}</a></div>
     </section>

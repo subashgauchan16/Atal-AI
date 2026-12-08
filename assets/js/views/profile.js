@@ -1,6 +1,8 @@
 // Profile: who you are, your plan, your model, and every setting grouped the way a banking app groups
 // them. Nothing here invents account numbers: payments are a labelled future step.
 import { esc, icon, fmt } from '../lib/dom.js';
+import { stamps, privileges } from '../services/rewards.js';
+import { aiPlan } from '../services/aiplan.js';
 import { home } from '../services/currency.js';
 import { state } from '../state.js';
 import { renderTop, afterPick } from '../ui/shell.js';
@@ -48,23 +50,25 @@ function html() {
       <div class="pf-av" aria-hidden="true"><span>${esc(guest ? '·' : initials())}</span></div>
       <h1 class="pf-name">${esc(name)}</h1>
       ${handle ? `<p class="pf-handle">${esc(handle)}</p>` : ''}
-      <div class="pf-chips"><span class="pf-chip gold">${icon('coin', 's')}${esc(PLAN.name)} plan</span><span class="pf-chip">${icon(ed.icon, 's')}${esc(ed.name)}</span>${since ? `<span class="pf-chip">Since ${esc(since)}</span>` : ''}</div>
+      <div class="pf-chips"><span class="pf-chip gold">${icon('globe', 's')}Passport · ${stamps().length} stamp${stamps().length === 1 ? '' : 's'}</span><span class="pf-chip">${icon(ed.icon, 's')}${esc(ed.name)}</span>${since ? `<span class="pf-chip">Since ${esc(since)}</span>` : ''}</div>
       ${guest ? `<button class="btn gilt" data-pf="signin">${icon('user', 's')}Create an account</button>` : `<a class="btn ghost sm" href="#settings-account">${icon('edit', 's')}Edit details</a>`}
       <span class="dhaka pf-dk" aria-hidden="true"></span>
     </header>
 
     <div class="pf-tiles">
       <button type="button" class="pf-tile" data-pf="model">${avatarHTML(m.id, { size: 44 })}<span><small>Your model</small><b>${esc(rqLabel(m))}</b><em>Preview · tap to change</em></span></button>
-      <a class="pf-tile" href="#plans"><span class="pf-ti">${icon('coin')}</span><span><small>Credits this month <span class="tag sim">Example</span></small><b class="num">${fmt(u.left, 0)} left</b><em>of ${fmt(u.allowance, 0)} · renews on the 1st</em></span></a>
+      <a class="pf-tile" href="#plans"><span class="pf-ti">${icon('coin')}</span><span><small>${esc(PLAN.name)} · credits <span class="tag sim">Example</span></small><b class="num">${fmt(u.left, 0)} left</b><em>of ${fmt(u.allowance, 0)} · renews on the 1st</em></span></a>
     </div>
 
     ${group('Money', row('#insights', 'pie', 'Statement and insights', f ? 'A statement is loaded in this tab' : 'No statement loaded') +
       row('#insights-goals', 'target', 'Savings goals', `${g} goal${g === 1 ? '' : 's'}`) +
       row('#payments', 'swap', 'Payments', 'Demo: no money moves') +
       row('#insights-nepal', 'globe', 'Pay from Nepal planner', 'Fees, limits and paperwork, worked out') +
+      row('#passport', 'globe', 'Resolute Passport', `${stamps().length} stamp${stamps().length === 1 ? '' : 's'} · ${privileges().length} place${privileges().length === 1 ? '' : 's'} with privileges · private`) +
       `<div class="pf-r pf-soon" aria-disabled="true"><span class="pf-ic">${icon('send')}</span><span class="pf-t"><b>Account and transfers</b><small>Planned: a UK account and Nepal–UK transfers, through a licensed partner. Not available in this build.</small></span><span class="tag">Planned</span></div>`)}
 
     ${group('Assistant', btnRow('model', 'models', 'Model', esc(rqLabel(m)) + ' · preview', '') +
+      row('#plans', 'star', 'AI plan', `${esc(PLAN.name)} · ${aiPlan().id === 'plus' ? 'advanced reasoning on' : 'see AI Plus'}`) +
       row('#settings-assistant', 'sliders', 'Answer style', 'Length, effort and memory') +
       row('#library', 'library', 'Chats', `${state.convs.length} in this session`) +
       row('#connectors', 'db', 'Connected data', 'Market data and apps'))}

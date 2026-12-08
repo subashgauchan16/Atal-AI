@@ -30,6 +30,7 @@ import * as ai from './views/ai.js';
 import * as cards from './views/cards.js';
 import * as rewards from './views/rewards.js';
 import * as invest from './views/invest.js';
+import * as passport from './views/passport.js';
 import { initChrome } from './ui/chrome.js';
 import { showOnboarding } from './views/onboarding.js';
 import { initQuickAsk, syncTabbar } from './ui/quickask.js';
@@ -40,8 +41,8 @@ import { settings, applySettings, signedIn, signOut, isGuest } from './services/
 import { resolveDue, tracker } from './services/forecasts.js';
 import { mandalaSVG } from './ui/mandala.js';
 
-const VIEWS = { home, chat, markets, asset, agents, library, models, diagnostics, risk, portfolio, forecasts, settings: settingsView, connectors, plugins, trust: trustCentre, money, cashflow, alerts: alertsView, plans, profile, payments, ai, insights: cashflow, cards, rewards, invest };
-const TITLES = { cards: 'Cards · Resolute AI', rewards: 'Rewards · Resolute AI', invest: 'Invest · Resolute AI', profile: 'You · Resolute AI', payments: 'Payments · Resolute AI', ai: 'Resolute AI · Assistant', insights: 'Insights · Resolute AI', home: 'Resolute AI', markets: 'Markets · Resolute AI', agents: 'Agents · Resolute AI', library: 'Chats · Resolute AI', models: 'Models · Resolute AI', diagnostics: 'Diagnostics · Resolute AI', risk: 'Risk · Resolute AI', portfolio: 'My portfolio · Resolute AI', forecasts: 'Forecasts · Resolute AI', settings: 'Settings · Resolute AI', connectors: 'Connectors · Resolute AI', plugins: 'Plugins · Resolute AI', trust: 'Trust centre · Resolute AI', money: 'Money tools · Resolute AI', cashflow: 'Cash flow · Resolute AI', alerts: 'Alerts · Resolute AI', plans: 'Plans · Resolute AI' };
+const VIEWS = { home, chat, markets, asset, agents, library, models, diagnostics, risk, portfolio, forecasts, settings: settingsView, connectors, plugins, trust: trustCentre, money, cashflow, alerts: alertsView, plans, profile, payments, ai, insights: cashflow, cards, rewards, invest, passport };
+const TITLES = { passport: 'Passport · Resolute AI', cards: 'Cards · Resolute AI', rewards: 'Rewards · Resolute AI', invest: 'Invest · Resolute AI', profile: 'You · Resolute AI', payments: 'Payments · Resolute AI', ai: 'Resolute AI · Assistant', insights: 'Insights · Resolute AI', home: 'Resolute AI', markets: 'Markets · Resolute AI', agents: 'Agents · Resolute AI', library: 'Chats · Resolute AI', models: 'Models · Resolute AI', diagnostics: 'Diagnostics · Resolute AI', risk: 'Risk · Resolute AI', portfolio: 'My portfolio · Resolute AI', forecasts: 'Forecasts · Resolute AI', settings: 'Settings · Resolute AI', connectors: 'Connectors · Resolute AI', plugins: 'Plugins · Resolute AI', trust: 'Trust centre · Resolute AI', money: 'Money tools · Resolute AI', cashflow: 'Cash flow · Resolute AI', alerts: 'Alerts · Resolute AI', plans: 'AI plans · Resolute AI' };
 let current = null;
 
 function parse() {
