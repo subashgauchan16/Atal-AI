@@ -73,7 +73,11 @@ export function mount(root) {
   const spot = root.querySelector('[data-sprite]');
   if (spot) import('../vendor/originkit.js').then(({ mountCobaltSprite }) => {
     if (gone) return;
-    stopSprite = mountCobaltSprite(spot, { background: '#070706', scale: 100, follow: 'page', frost: 5 });
+    // Themed through the component's own options only (its code is as Originkit delivered it):
+    // the Resolute gold, level robot eyes in the avatar's cream, looking straight at you at rest,
+    // and softer glass so the white studio lights do not outshine the gold.
+    stopSprite = mountCobaltSprite(spot, { background: '#070706', scale: 100, follow: 'page', frost: 3, spriteColor: '#B98A3E',
+      advanced: { roll: 0, restX: 0, restY: 4, eyeGap: 44, eyeLength: 18, eyeWidth: 16, eyeColor: '#FFF4DA', glow: 55, gloss: 80 } });
     requestAnimationFrame(() => spot.closest('.ai-sprite')?.classList.add('on'));
   }).catch(() => {});
   return { unmount: () => { gone = true; stopSprite?.(); } };
