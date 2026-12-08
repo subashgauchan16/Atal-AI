@@ -11,3 +11,11 @@ export function mountCobaltSprite(el, props = {}) {
     root.render(createElement(CobaltSprite, props))
     return () => root.unmount()
 }
+
+// Resolute's themed copy (cobalt-sprite-resolute.tsx): warm glass, optional visor, optional no-bubble.
+import ResoluteSprite from "./cobalt-sprite-resolute.tsx"
+export function mountResoluteSprite(el, props = {}) {
+    const root = createRoot(el)
+    root.render(createElement(ResoluteSprite, props))
+    return () => root.unmount()
+}

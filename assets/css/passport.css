@@ -131,6 +131,6 @@
 /* Cobalt Sprite (Originkit) in the AI panel: a square stage the size of the old avatar's space.
    The avatar underneath shows until the WebGL sprite has drawn. */
 .ai-sprite { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin: -18px auto 0; }
-.ai-sprite-gl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; opacity: 0; transition: opacity .6s ease; }
+.ai-sprite-gl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); mask-image: radial-gradient(closest-side, #000 82%, transparent); opacity: 0; transition: opacity .6s ease; }
 .ai-sprite.on .ai-sprite-gl { opacity: 1; }
 .ai-sprite.on .ai-sprite-fb { opacity: 0; transition: opacity .4s ease; }
