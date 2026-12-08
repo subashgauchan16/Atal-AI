@@ -22,6 +22,8 @@ import { openSheet, closeSheet } from '../ui/sheet.js';
 import { money, txRow, openTxn, sourceTag } from '../ui/money.js';
 import { loadSample } from './cashflow.js';
 
+/** Thumbnails use small copies of the paintings (480 px), so the gallery does not hold 40 full-size images in memory. */
+const thumb = (h) => h.replace(/assets\/cards\/([\w-]+)\.webp/g, 'assets/cards/thumb/$1.webp');
 const N = ALL.length;
 const mod = (i) => ((i % N) + N) % N;
 const HIDE_AFTER = 30000;
@@ -198,7 +200,7 @@ function studio(root, arg) {
     <p class="cd-note">${icon('info', 's')}Designs for a demonstration card. No card has been issued, and the back shows placeholders, never a real number.</p>
     <section class="cd-gal" aria-labelledby="galT"><h2 id="galT">Collections</h2>
       ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
-        <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${cardHTML(d, { label: false, lite: true })}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}
+        <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${thumb(cardHTML(d, { label: false, lite: true }))}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}
     </section>
   </div>`;
 
@@ -213,24 +215,34 @@ function studio(root, arg) {
   // browser has already drawn, and only writes a value when it has changed. No custom properties are
   // set (they would restyle every element inside each card), and nothing repaints.
   const dims = cards.map((c) => c.querySelector('.cd-dim')), vcs = cards.map((c) => c.firstElementChild), memo = cards.map(() => ({}));
+  // MEMORY: only the cards near the centre hold their painting. On iPhone, 40 decoded full-size
+  // paintings forced Safari to throw images away and decode them again mid-swipe, which is what made
+  // the slide stutter. A card far from the centre is taken out of the render entirely (display: none).
+  const plates = cards.map((c) => [...c.querySelectorAll('image')].filter((im) => /\.webp$/.test(im.getAttribute('href') || '')).map((im) => { im.dataset.src = im.getAttribute('href'); im.removeAttribute('href'); return im; }));
+  const art = (i, on) => put(i, 'a', on ? '1' : '', (v) => { for (const im of plates[i]) v ? im.setAttribute('href', im.dataset.src) : im.removeAttribute('href'); });
   const put = (i, k, v, write) => { if (memo[i][k] !== v) { memo[i][k] = v; write(v); } };
   const paint = () => {
     const rm = reducedMotion();
     cards.forEach((el, i) => {
       const d = rel(i), a = Math.abs(d);
       if (rm) {
+        art(i, a < 1.5);
         put(i, 't', 'translate(-50%, -50%)', (v) => { el.style.transform = v; });
         put(i, 'o', a < 0.5 ? '1' : '0', (v) => { el.style.opacity = v; });
         put(i, 'z', a < 0.5 ? '2' : '1', (v) => { el.style.zIndex = v; });
         return;
       }
       const show = a <= 2.5;
-      put(i, 'v', show ? '' : 'hidden', (v) => { el.style.visibility = v; });
+      if (a <= 3.5) art(i, true); else if (a > 5) art(i, false);
+      put(i, 'v', show ? '' : 'none', (v) => { el.style.display = v; });
       if (!show) return;
       // the outer edge recedes, like cards on a drum: side cards turn away from the centre
       const rot = Math.sign(d) * (Math.min(a, 1) * 42 + Math.max(0, Math.min(a, 2) - 1) * 14), sc = 1 - Math.min(a, 2) * 0.12;
       const off = Math.sign(d) * (Math.min(a, 1) * 0.62 + Math.max(0, Math.min(a, 2) - 1) * 0.33 + Math.max(0, a - 2) * 0.2);
-      el.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${(off * W).toFixed(1)}px,0,${(-Math.min(a, 3) * 95).toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      // depth stands in for scale(): the same size on screen, but a pure move in 3D, which Safari
+      // composites without redrawing the card at each new size
+      const z = 1100 - (1100 + Math.min(a, 3) * 95) / sc;
+      el.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${(off * W / sc).toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg)`;
       put(i, 'o', Math.max(0, Math.min(1, (2.45 - a) / 0.9)).toFixed(2), (v) => { el.style.opacity = v; });
       put(i, 'z', String(100 - Math.round(a * 10)), (v) => { el.style.zIndex = v; });
       put(i, 'd', (Math.min(1, a * 0.7) * 0.55).toFixed(2), (v) => { dims[i].style.opacity = v; });
