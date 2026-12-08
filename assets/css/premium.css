@@ -836,3 +836,9 @@ code, kbd, pre, .kbd, .qa-work code, .tok, .api-key { font-family: var(--code); 
 @media (min-width: 760px) { .mp-xs { flex-wrap: wrap; justify-content: center; overflow: visible; } }
 .st-em { width: 74px; height: 74px; }
 .st-none { font-size: 12.5px; max-width: 23ch; }
+/* Expressions on a phone: three to a row, each chip its full width, so none is squeezed or clipped */
+.mp-x { justify-items: stretch; }
+.mp-xl { justify-self: center; }
+.mp-xs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; padding: 0; max-width: 420px; width: 100%; margin: 0 auto; }
+.mp-xs .chip { justify-content: center; min-width: 0; white-space: nowrap; padding-inline: 6px; }
+@media (min-width: 760px) { .mp-xs { display: flex; flex-wrap: wrap; justify-content: center; max-width: none; } .mp-xs .chip { flex: none; padding-inline: 14px; } }
