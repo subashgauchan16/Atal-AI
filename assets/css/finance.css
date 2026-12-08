@@ -346,3 +346,15 @@
 .rk-crumb { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 .rk-crumb b { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 479px) { .rk-crumb .hide-s { display: none; } }
+
+/* Send: account details, and what the recipient receives */
+.fl-acct { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.fl-acct .fl-in { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.fl-recv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gilt-line, rgba(205, 174, 116, .3)); background: var(--gilt-wash); }
+.fl-recv span { font-size: var(--t-13); color: var(--ink-3); }
+.fl-recv b { font: 700 var(--t-16) var(--num); color: var(--gilt-2); text-align: right; }
+.fl-recv small { grid-column: 1 / -1; font-size: var(--t-11); line-height: 1.45; color: var(--ink-4); }
+.fl-row small { font-weight: 500; color: var(--ink-4); font-size: var(--t-11); }
+.fl-row b { text-align: right; }
+.fl-row-hi b { color: var(--gilt-2); }
+.au-sel { width: 100%; }

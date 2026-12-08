@@ -3,6 +3,7 @@
 // plan a tuition or medical payment from Nepal. Deterministic: no model, no network. The statement is
 // read in this tab's memory only and is gone when you leave the page. Guidance, not advice.
 import { $, esc, icon, toast, store } from '../lib/dom.js';
+import { fmtHome } from '../services/currency.js';
 import { renderTop } from '../ui/shell.js';
 import { emit } from '../state.js';
 import { enabled } from '../services/plugins.js';
@@ -14,7 +15,7 @@ let data = null;          // { rows, source, name, balanceCheck }
 let overrides = {};       // merchant key -> category (this session only)
 let debts = {};           // merchant key -> { bal, apr } (this session only)
 
-const gbp = (n, d = 0) => (n < 0 ? '−' : '') + '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const gbp = (n, d = 0) => fmtHome(n, { dp: d }); // the person's own currency
 const npr = (n) => 'Rs ' + Math.round(n).toLocaleString('en-IN');
 const pct = (n, d = 0) => (n * 100).toFixed(d) + '%';
 

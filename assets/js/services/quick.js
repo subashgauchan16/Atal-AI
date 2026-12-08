@@ -2,11 +2,13 @@
 // this browser (your statement, goals, alerts, the simulated market feed). Each answer is one line,
 // at most one figure or chart, one action and its working. Anything bigger goes to full research.
 import { INSTRUMENTS, byId, quote, fmtPx, spark } from './market.js';
+import { fmtHome, fmtIn } from './currency.js';
 import { state } from '../state.js';
 import { store, spct } from '../lib/dom.js';
 import { getFlow, catName, goals, nepalPlan } from '../views/cashflow.js';
 
-const gbp = (n, d = 0) => (n < 0 ? '−' : '') + '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const gbp = (n, d = 0) => fmtHome(n, { dp: d }); // the person's own currency
+const gbpUK = (n, d = 0) => fmtIn('GBP', n, { dp: d }); // UK rules such as the ISA allowance are in pounds
 const ALIAS = { ftse: 'ukx', 'ftse 100': 'ukx', 'ftse 250': 'mcx', gold: 'gc', silver: 'si', bitcoin: 'btc', btc: 'btc', pound: 'gbpusd', sterling: 'gbpusd', gilt: 'uk10y', gilts: 'uk10y' };
 const needFlow = (what) => ({
   src: 'Your statement', topic: 'Needs a statement', ev: 'none', text: `I need a bank statement to answer ${what}. Load one in Cash flow, or try the invented one.`,
@@ -89,10 +91,10 @@ export function answer(raw) {
   if (/\bisa\b/.test(q)) {
     const v = store.get('money', { isaCash: 4000, isaSS: 6000, isaLisa: 0 }), used = v.isaCash + v.isaSS + v.isaLisa;
     return {
-      src: 'ISA tracker', topic: 'ISA allowance', ev: 'computed', text: `You have ${gbp(Math.max(0, 20000 - used))} of your £20,000 ISA allowance left for 2026/27, which ends on 5 April 2027.`,
-      card: { type: 'figure', value: gbp(Math.max(0, 20000 - used)), label: 'ISA allowance left', sub: `${gbp(used)} paid in` },
+      src: 'ISA tracker', topic: 'ISA allowance', ev: 'computed', text: `You have ${gbpUK(Math.max(0, 20000 - used))} of your £20,000 ISA allowance left for 2026/27, which ends on 5 April 2027.`,
+      card: { type: 'figure', value: gbpUK(Math.max(0, 20000 - used)), label: 'ISA allowance left', sub: `${gbpUK(used)} paid in` },
       actions: [{ label: 'Update amounts', go: '#money' }],
-      work: [['Left', `£20,000 − ${gbp(used)}`, gbp(Math.max(0, 20000 - used))]],
+      work: [['Left', `£20,000 − ${gbpUK(used)}`, gbpUK(Math.max(0, 20000 - used))]],
     };
   }
 

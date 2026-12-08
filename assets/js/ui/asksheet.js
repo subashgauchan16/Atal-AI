@@ -3,6 +3,7 @@
 // streams the answer in. Answers come from fixed rules over your own figures (the scripted engine);
 // any answer with figures carries a check of those figures against its working.
 import { esc, icon, toast } from '../lib/dom.js';
+import { fmtHome } from '../services/currency.js';
 import { answer } from '../services/quick.js';
 import { startResearch } from '../services/research.js';
 import { ENGINE } from '../services/ai-service.js';
@@ -15,7 +16,7 @@ import { openTxn } from './money.js';
 import { openSheet, closeSheet } from './sheet.js';
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-reduce-motion');
-const gbp = (n, d = 2) => (n < 0 ? '−' : '') + '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const gbp = (n, d = 2) => fmtHome(n, { dp: d }); // the person's own currency
 
 // ── Context questions with their own deterministic answers ───────────────
 function txnAnswer(q, r) {

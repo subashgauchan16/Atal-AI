@@ -67,6 +67,8 @@ const CITY_COLLECTIONS = CITIES.map(([id, city, country, en, sub, extra, aka]) =
 }));
 /** Cities that have a card, for the sign-up suggestions. */
 export const CARD_CITIES = CITIES.map(([, city]) => city);
+/** The country of a city we know, by any of its names; '' if unknown. */
+export const cityCountry = (name) => { const n = String(name || '').trim().toLowerCase(); const c = CITIES.find(([, city, , , , , aka]) => [city, ...(aka || [])].some((x) => x.toLowerCase() === n)); return c ? c[2] : ''; };
 
 // ── Card design collections ───────────────────────────────────────────
 // Each design names its artwork (`art`, drawn in ui/cardart.js) and its colours (`c`). For the three

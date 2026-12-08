@@ -5,14 +5,14 @@ import { esc, icon, store } from '../lib/dom.js';
 import { getFlow, catName, catGroup, catIcon, isSpend, flowSource, flowIsSample, goals } from '../views/cashflow.js';
 import { openSheet, closeSheet } from './sheet.js';
 import { openAsk } from './asksheet.js';
+import { fmtHome } from '../services/currency.js';
 
 export const PAL = ['#cdae74', '#8794d4', '#6cc2ae', '#d98a6a', '#6b665b'];
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-reduce-motion');
 
-/** £1,234.56 with a proper minus sign; whole pounds when asked. */
+/** 1,234.56 in the person's own currency, with a proper minus sign; whole units when asked. */
 export function money(v, { dp = 2, sign = false } = {}) {
-  const s = Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-  return (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '£' + s;
+  return fmtHome(v, { dp, sign }); // in the person's own currency (Settings › Language and region)
 }
 const dayFmt = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const longFmt = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

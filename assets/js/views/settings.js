@@ -6,6 +6,7 @@ import { RQ_MODELS, rqLabel, EFFORT, RISK_PROFILES, EDITIONS, READS } from '../s
 import { summary, statement, PLAN } from '../services/usage.js';
 import { renderTop } from '../ui/shell.js';
 import { settings, setSetting, session, isGuest, displayName, initials, updateProfile, signOut } from '../services/account.js';
+import { CURRENCIES, homeCode } from '../services/currency.js';
 
 const SECTIONS = [
   ['account', 'Account', 'user'], ['plan', 'Plan and usage', 'coin'], ['org', 'Organisation', 'agents'], ['security', 'Security', 'lock'], ['assistant', 'Assistant', 'models'],
@@ -69,7 +70,7 @@ function body() {
       + row('Home crest', 'The emblem and mandala above the greeting.', sw('crest', settings.crest, 'Home crest')))
     + card('Language and region',
       row('Language', 'Turn on the Nepali language pack in Plugins to show menus and greetings in Nepali. Answers stay in English for now.', `<a class="btn" href="#plugins">${icon('grid', 's')}Language pack</a>`)
-      + row('Currency', 'Portfolio values and answers.', `<span class="st-val">Pound sterling (£)</span>`));
+      + row('Your currency', 'The currency of your account: balances, your statement, payments you send and card limits. Amounts are shown in it, not converted. Investments keep their own currencies and are valued in pounds.', sel('currency', CURRENCIES.map((c) => [c.code, `${c.name} (${c.code}, ${c.sym.trim()})`]), homeCode(), 'Your currency')));
   if (sec === 'notifications') return card('In the app',
       row('Price alerts', 'Show a notice when an alert you set is triggered.', sw('notifyAlerts', settings.notifyAlerts, 'Price alerts'))
       + row('Forecast results', 'Show a notice when a tracked forecast comes true or misses.', sw('notifyForecasts', settings.notifyForecasts, 'Forecast results')))
@@ -118,6 +119,7 @@ function onChange(e) {
   const k = t.dataset.set, v = t.type === 'checkbox' ? t.checked : t.value;
   if (COMPOSER.has(k)) { state.composer[k] = v; saveComposer(); emit('composer'); toast('Saved'); return; }
   setSetting(k, v);
+  if (k === 'currency') { emit('all'); toast(`Currency set to ${v}`); return; }
   toast('Saved');
 }
 

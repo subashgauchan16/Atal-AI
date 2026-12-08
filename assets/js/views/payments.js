@@ -4,7 +4,8 @@ import { esc, icon, toast } from '../lib/dom.js';
 import { emit } from '../state.js';
 import { renderTop } from '../ui/shell.js';
 import { openFlow } from '../ui/flows.js';
-import { activity, cancelRequest, clearDemo, gbpP, METHODS, DESTS, provider } from '../services/payments.js';
+import { activity, cancelRequest, clearDemo, gbpP, recAmt, METHODS, DESTS, provider } from '../services/payments.js';
+import { fmtIn } from '../services/currency.js';
 import { getFlow, loadSample, catName } from './cashflow.js';
 import { txRow, openTxn, sourceTag, money } from '../ui/money.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
@@ -20,12 +21,13 @@ export const actionsHTML = (cls = '') => `<div class="pa ${cls}" role="group" ar
 
 function actRow(r) {
   const t = r.kind === 'add' ? `Top-up from ${METHODS.find((m) => m.id === r.method)?.name.toLowerCase() || 'bank'}` : r.kind === 'send' ? `To ${r.name}` : `Request${r.from ? ` from ${r.from}` : ''}${r.note ? ` · ${r.note}` : ''}`;
+  const sub = r.kind === 'send' ? [r.last4 ? `Account ••••${r.last4}` : '', r.toCcy && r.ccy && r.toCcy !== r.ccy && r.toPence ? `they receive about ${fmtIn(r.toCcy, r.toPence / 100)}` : ''].filter(Boolean).join(' · ') : '';
   const st = r.kind === 'request' ? (r.status === 'open' ? '<span class="st-pill open">Requested · not received</span>' : '<span class="st-pill">Cancelled</span>') : '<span class="st-pill demo">Demo · no money moved</span>';
   const sign = r.kind === 'send' ? '−' : r.kind === 'add' ? '+' : '';
   return `<div class="act">
     <span class="tx-ic">${icon(r.kind === 'add' ? 'addm' : r.kind === 'send' ? 'send' : 'request')}</span>
-    <span class="tx-t"><b>${esc(t)}</b><small>${when(r.at)}</small><span class="act-st">${st}</span></span>
-    <span class="act-r"><span class="tx-a ${r.kind === 'add' ? 'in' : ''} ${r.kind === 'request' ? 'muted' : ''}">${sign}${gbpP(r.pence)}</span>
+    <span class="tx-t"><b>${esc(t)}</b><small>${when(r.at)}${sub ? ` · ${esc(sub)}` : ''}</small><span class="act-st">${st}</span></span>
+    <span class="act-r"><span class="tx-a ${r.kind === 'add' ? 'in' : ''} ${r.kind === 'request' ? 'muted' : ''}">${recAmt(r, sign)}</span>
       <span class="act-b">${r.kind === 'request' && r.status === 'open' ? `<button class="btn sm ghost" data-cancel="${esc(r.id)}">Cancel</button>` : ''}<button class="btn sm ghost" data-ask-demo="${esc(r.id)}" aria-label="Ask about this">${icon('chats', 's')}Ask</button></span></span></div>`;
 }
 
@@ -65,7 +67,7 @@ export function mount(root, arg) {
     const fl = e.target.closest('[data-flow]'); if (fl) { openFlow(fl.dataset.flow); return; }
     const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; root.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === tb))); redraw(); return; }
     const tx = e.target.closest('[data-tx]'); if (tx) { openTxn(rows[+tx.dataset.tx]); return; }
-    const ad = e.target.closest('[data-ask-demo]'); if (ad) { const r = activity().find((x) => x.id === ad.dataset.askDemo); openAsk({ ctx: { label: r.kind === 'request' ? `Request for ${gbpP(r.pence)}` : r.kind === 'add' ? `Demo top-up of ${gbpP(r.pence)}` : `Demo payment to ${r.name}`, icon: 'swap', demo: r, prompts: [r.kind === 'request' ? 'Why hasn’t this been paid?' : 'Why didn’t money move?', 'How would sending money from Nepal work?'] }, q: r.kind === 'request' ? 'Why hasn’t this been paid?' : 'Why didn’t money move?' }); return; }
+    const ad = e.target.closest('[data-ask-demo]'); if (ad) { const r = activity().find((x) => x.id === ad.dataset.askDemo); openAsk({ ctx: { label: r.kind === 'request' ? `Request for ${recAmt(r)}` : r.kind === 'add' ? `Demo top-up of ${recAmt(r)}` : `Demo payment to ${r.name}`, icon: 'swap', demo: r, prompts: [r.kind === 'request' ? 'Why hasn’t this been paid?' : 'Why didn’t money move?', 'How would sending money from Nepal work?'] }, q: r.kind === 'request' ? 'Why hasn’t this been paid?' : 'Why didn’t money move?' }); return; }
     const c = e.target.closest('[data-cancel]'); if (c) { cancelRequest(c.dataset.cancel); toast('Request cancelled'); emit('payments'); return; }
     if (e.target.closest('[data-sample]')) { loadSample(); toast('Invented statement loaded for this tab'); redraw(); return; }
     if (e.target.closest('[data-clear]')) { confirmClear(() => { clearDemo(); emit('payments'); toast('Demo records cleared'); }); return; }

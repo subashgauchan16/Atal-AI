@@ -3,6 +3,8 @@
 import { esc, icon, toast } from '../lib/dom.js';
 import { mandalaSVG } from '../ui/mandala.js';
 import { EMAIL_RE, signIn, createAccount, startGuest, passwordScore, settings } from '../services/account.js';
+import { CURRENCIES, codeForCountry, setHome, homeCode } from '../services/currency.js';
+import { cityCountry } from '../services/rewards.js';
 
 let host = null, done = null, mode = 'signin', pending = null, lastEmail = '';
 
@@ -17,7 +19,7 @@ export function showAuth(onDone, start = 'signin') {
     document.body.appendChild(host);
     host.addEventListener('submit', onSubmit);
     host.addEventListener('click', onClick);
-    host.addEventListener('input', onInput);
+    host.addEventListener('input', onInput); host.addEventListener('change', (e) => { if (e.target.id === 'ccy') e.target.dataset.touched = '1'; });
     host.addEventListener('keydown', onKey);
     host.addEventListener('paste', onPaste);
   }
@@ -69,6 +71,7 @@ function view() {
       ${field({ id: 'email', label: 'Email', type: 'email', auto: 'email', value: lastEmail })}
       ${field({ id: 'city', label: 'Home city (optional)', auto: 'address-level2', list: 'au-cities', hint: 'Your home city’s card design is free. Other cities unlock with ResPoints.' })}
       <datalist id="au-cities">${CITIES.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+      <div class="field"><label for="ccy">Your currency</label><select class="input select au-sel" id="ccy" name="ccy" aria-describedby="ccy-h">${CURRENCIES.map((c) => `<option value="${c.code}" ${c.code === homeCode() ? 'selected' : ''}>${esc(c.name)} (${c.code}, ${esc(c.sym.trim())})</option>`).join('')}</select><div class="au-hint" id="ccy-h">The currency of your account and payments. You can change it later in Settings.</div></div>
       ${field({ id: 'password', label: 'Password', type: 'password', auto: 'new-password', hint: 'At least 12 characters. A short phrase is easier to remember.', extra: '<div class="au-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="au-strength" id="pwS" aria-live="polite"></div>' })}
       <label class="au-check"><input type="checkbox" name="terms"><span>I agree to the <button type="button" class="au-link" data-act="terms">Terms</button> and <button type="button" class="au-link" data-act="terms">Privacy Policy</button>.</span></label>
       <label class="au-check"><input type="checkbox" name="advice"><span>I understand Resolute AI gives research and education, not personal financial advice.</span></label>
@@ -143,8 +146,8 @@ function onSubmit(ev) {
     const c = host.querySelector('#checks-e'); c.textContent = terms && advice ? '' : 'Tick both boxes to continue.';
     if (!ok || !terms || !advice) { (host.querySelector('[aria-invalid="true"]') || host.querySelector('[name="terms"]'))?.focus(); return; }
     lastEmail = email;
-    const city = val('city');
-    busy(go, 'Creating account…', () => { createAccount({ name, email, city }); finish(`Welcome to Resolute AI, ${name.split(/\s+/)[0]}`); });
+    const city = val('city'), ccy = host.querySelector('#ccy')?.value || 'GBP';
+    busy(go, 'Creating account…', () => { createAccount({ name, email, city }); setHome(ccy); finish(`Welcome to Resolute AI, ${name.split(/\s+/)[0]}`); });
   }
   if (f === 'sso') {
     const email = val('email');
@@ -186,6 +189,8 @@ function onClick(e) {
 function onInput(e) {
   const t = e.target;
   if (t.id && t.getAttribute('aria-invalid') === 'true') err(t.id, '');
+  if (t.id === 'ccy') t.dataset.touched = '1';
+  if (t.id === 'city') { const sel = host.querySelector('#ccy'), country = cityCountry(t.value); if (sel && !sel.dataset.touched && country) sel.value = codeForCountry(country); }
   if (t.id === 'password' && mode === 'signup') {
     const s = passwordScore(t.value), words = ['', 'Weak', 'Fair', 'Good', 'Strong'];
     host.querySelector('.au-meter').dataset.s = t.value.length < 12 ? Math.min(s, 1) : s;

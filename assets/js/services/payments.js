@@ -9,8 +9,8 @@
 // collected only in the provider's own hosted fields or its open-banking consent screen, never by this
 // page, and never stored here. Recipient bank details likewise belong to the provider's flow.
 import { store } from '../lib/dom.js';
+import { cur, homeCode, fmtIn } from './currency.js';
 
-export const LIMIT = 5000; // demo limit per payment, in pounds
 
 /** Funding methods the app could offer. None is connected in this build. */
 export const METHODS = [
@@ -21,26 +21,36 @@ export const METHODS = [
 
 /** Destinations a payment could go to. Details would be collected by the provider when live. */
 export const DESTS = [
-  { id: 'uk', name: 'UK bank account', note: 'Sort code and account number are entered in the provider’s flow when live', icon: 'bank' },
-  { id: 'contact', name: 'Resolute user', note: 'By name or phone, once accounts exist', icon: 'user' },
-  { id: 'nepal', name: 'Bank or wallet in Nepal', note: 'Planned with licensed partners', icon: 'globe', planned: true },
+  { id: 'uk', name: 'UK bank account', note: 'Sort code and account number · they receive pounds (GBP)', icon: 'bank', receives: 'GBP', acct: 'uk' },
+  { id: 'contact', name: 'Resolute user', note: 'By name or phone, once accounts exist · same currency as yours', icon: 'user' },
+  { id: 'nepal', name: 'Bank or wallet in Nepal', note: 'Planned with licensed partners · they would receive rupees (NPR)', icon: 'globe', planned: true, receives: 'NPR' },
 ];
+/** The currency the recipient's account holds. */
+export const receiveCode = (dest) => DESTS.find((d) => d.id === dest)?.receives || homeCode();
+
+/** UK account details, checked for format only. Only the last four digits of the account are kept. */
+export function checkUkAccount(sortRaw, acctRaw) {
+  const sort = String(sortRaw ?? '').replace(/[\s-]/g, ''), acct = String(acctRaw ?? '').replace(/\s/g, '');
+  if (!/^\d{6}$/.test(sort)) return { ok: false, error: 'Enter the 6-digit sort code, like 12-34-56.' };
+  if (!/^\d{8}$/.test(acct)) return { ok: false, error: 'Enter the 8-digit account number.' };
+  return { ok: true, sort: `${sort.slice(0, 2)}-${sort.slice(2, 4)}-${sort.slice(4)}`, last4: acct.slice(-4) };
+}
 
 /** Parse and check an amount typed by a person. Returns pence to avoid float drift. */
-export function checkAmount(raw) {
-  const t = String(raw ?? '').replace(/[£,\s]/g, '');
+export function checkAmount(raw, code = homeCode()) {
+  const c = cur(code), t = String(raw ?? '').replace(/[^\d.]/g, '');
   if (!t) return { ok: false, error: 'Enter an amount.' };
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return { ok: false, error: 'Use numbers only, with up to two decimal places.' };
   const pence = Math.round(parseFloat(t) * 100);
-  if (pence < 100) return { ok: false, error: 'The smallest amount is £1.00.' };
-  if (pence > LIMIT * 100) return { ok: false, error: `The demo limit is £${LIMIT.toLocaleString('en-GB')} per payment.` };
+  if (pence < c.min * 100) return { ok: false, error: `The smallest amount is ${fmtIn(code, c.min)}.` };
+  if (pence > c.max * 100) return { ok: false, error: `The demo limit is ${fmtIn(code, c.max, { dp: 0 })} per payment.` };
   return { ok: true, pence, pounds: pence / 100 };
 }
 export function checkName(raw) {
   const t = String(raw ?? '').trim().replace(/\s+/g, ' ');
   if (t.length < 2) return { ok: false, error: 'Enter the recipient’s name.' };
   if (t.length > 60) return { ok: false, error: 'Keep the name under 60 characters.' };
-  if (/\d{6,}/.test(t)) return { ok: false, error: 'Leave out account numbers: the provider collects those when live.' };
+  if (/\d{6,}/.test(t)) return { ok: false, error: 'Put the account number in its own box, not in the name.' };
   return { ok: true, value: t };
 }
 export function checkNote(raw, max = 18) {
@@ -58,22 +68,22 @@ const id = (p) => p + '_' + Date.now().toString(36) + Math.random().toString(36)
 
 const demo = {
   id: 'demo', name: 'Demo provider', live: false,
-  async fund({ method, pence }) {
+  async fund({ method, pence, ccy = homeCode() }) {
     const m = METHODS.find((x) => x.id === method);
     if (!m) throw new Error('Choose how to add money.');
     if (m.planned) throw new Error(`${m.name} is planned and not available yet.`);
-    const rec = { id: id('add'), kind: 'add', method, pence, at: Date.now(), status: 'demo', demo: true };
+    const rec = { id: id('add'), kind: 'add', method, pence, ccy, at: Date.now(), status: 'demo', demo: true };
     save([rec, ...ledger()]); return rec;
   },
-  async send({ dest, name, pence, ref }) {
+  async send({ dest, name, pence, ref, ccy = homeCode(), toCcy, toPence, rate, sort, last4 }) {
     const d = DESTS.find((x) => x.id === dest);
     if (!d) throw new Error('Choose where the money goes.');
     if (d.planned) throw new Error(`${d.name} is planned and not available yet.`);
-    const rec = { id: id('snd'), kind: 'send', dest, name, pence, ref, at: Date.now(), status: 'demo', demo: true };
+    const rec = { id: id('snd'), kind: 'send', dest, name, pence, ref, ccy, toCcy: toCcy || ccy, toPence: (toCcy || ccy) === ccy ? pence : toPence ?? null, rate: (toCcy || ccy) === ccy ? 1 : rate ?? null, sort, last4, at: Date.now(), status: 'demo', demo: true };
     save([rec, ...ledger()]); return rec;
   },
-  async request({ pence, note, from }) {
-    const rec = { id: id('req'), kind: 'request', pence, note, from, at: Date.now(), status: 'open', demo: true };
+  async request({ pence, note, from, ccy = homeCode() }) {
+    const rec = { id: id('req'), kind: 'request', pence, note, from, ccy, at: Date.now(), status: 'open', demo: true };
     save([rec, ...ledger()]); return rec;
   },
 };
@@ -84,4 +94,6 @@ export const activity = () => ledger();
 export const openRequests = () => ledger().filter((r) => r.kind === 'request' && r.status === 'open');
 export function cancelRequest(rid) { save(ledger().map((r) => (r.id === rid ? { ...r, status: 'cancelled' } : r))); }
 export function clearDemo() { store.set(KEY, []); }
-export const gbpP = (pence, sign = '') => sign + '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** An amount in minor units, in a record's own currency (older records are pounds). */
+export const gbpP = (pence, sign = '', code = homeCode()) => sign + fmtIn(code, pence / 100);
+export const recAmt = (r, sign = '') => gbpP(r.pence, sign, r.ccy || 'GBP');

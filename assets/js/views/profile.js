@@ -1,6 +1,7 @@
 // Profile: who you are, your plan, your model, and every setting grouped the way a banking app groups
 // them. Nothing here invents account numbers: payments are a labelled future step.
 import { esc, icon, fmt } from '../lib/dom.js';
+import { home } from '../services/currency.js';
 import { state } from '../state.js';
 import { renderTop, afterPick } from '../ui/shell.js';
 import { session, isGuest, displayName, initials, settings } from '../services/account.js';
@@ -73,7 +74,7 @@ function html() {
       row('#trust', 'eye', 'Trust centre', 'How each edition is designed to handle your data (prototype)'))}
 
     ${group('Preferences', `<div class="pf-r pf-sw"><span class="pf-ic">${icon(hidden() ? 'eyeoff' : 'eye')}</span><span class="pf-t"><b id="pfHide">Hide balance on Home</b><small>Shows dots until you tap the eye</small></span><label class="switch"><span class="sr">Hide balance on Home</span><input type="checkbox" data-pfhide ${hidden() ? 'checked' : ''}><span class="tr"></span></label></div>` +
-      `<div class="pf-r pf-soon"><span class="pf-ic">${icon('coin')}</span><span class="pf-t"><b>Currency and region</b><small>Pounds sterling (GBP), English (UK). Other currencies are planned.</small></span></div>`)}
+      row('#settings-appearance', 'coin', 'Currency and region', `${home().name} (${home().code}) · change in Settings`))}
 
     ${group('App', row('#settings-appearance', 'wand', 'Appearance and accessibility', 'Reduced motion, intro and crest') +
       row('#settings-notifications', 'bell', 'Notifications', settings.notifyAlerts ? 'Alerts on' : 'Alerts off') +
