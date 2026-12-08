@@ -22,6 +22,52 @@ export const spent = () => store.get('pts_spent', 0);
 export const balance = () => Math.max(0, earned() - spent());
 export function spend(n) { if (balance() < n) return false; store.set('pts_spent', spent() + n); return true; }
 
+// ── City cards ────────────────────────────────────────────────────────
+// One collection per city, painted in the same style as Gaun: everyday life, no religious symbols, a
+// smooth fade from the left. A person's home city (given at sign-up) is free; any other city unlocks
+// with ResPoints. `aka` lists other names the same city goes by. Add a city by adding a line here and
+// its picture at assets/cards/city-<id>.webp.
+const CITY_PRICE = 200;
+const CITIES = [
+  // Nepal
+  ['kathmandu', 'Kathmandu', 'Nepal', 'old Newar lane', 'An old Newar lane at golden hour'],
+  ['pokhara', 'Pokhara', 'Nepal', 'Phewa lake from the hill', 'Phewa lake under the Annapurnas', [['pokhara-tal', 'Phewa Tal', 'lakeside at sunset']]],
+  ['lalitpur', 'Lalitpur', 'Nepal', 'metalworkers’ courtyard', 'Brass and copper craft in an old courtyard', null, ['Patan']],
+  ['bhaktapur', 'Bhaktapur', 'Nepal', 'Pottery Square', 'Potters at work among drying clay pots'],
+  ['chitwan', 'Bharatpur', 'Nepal', 'Chitwan, Rapti river', 'Dawn on the Rapti, a rhino in the grass', null, ['Chitwan']],
+  ['biratnagar', 'Biratnagar', 'Nepal', 'Terai market', 'A Terai market street and rice fields'],
+  ['dharan', 'Dharan', 'Nepal', 'town under the hills', 'The town at the foot of the eastern hills'],
+  ['janakpur', 'Janakpur', 'Nepal', 'Mithila art', 'Mithila painted walls by a lotus pond'],
+  ['butwal', 'Butwal', 'Nepal', 'Tinau river', 'The Tinau leaving the hills for the plains'],
+  ['birgunj', 'Birgunj', 'Nepal', 'gateway town', 'Tongas, rickshaws and trucks on the plains'],
+  ['hetauda', 'Hetauda', 'Nepal', 'Rapti valley', 'Morning mist in the Rapti valley'],
+  ['nepalgunj', 'Nepalgunj', 'Nepal', 'old bazaar', 'An old bazaar of tongas and sweet shops'],
+  ['dhangadhi', 'Dhangadhi', 'Nepal', 'Tharu village', 'A Tharu village by Ghodaghodi lake'],
+  ['itahari', 'Itahari', 'Nepal', 'crossroads town', 'The crossroads town of the eastern Terai'],
+  // United Kingdom
+  ['london', 'London', 'United Kingdom', 'the Thames', 'Tower Bridge and the Thames at golden hour'],
+  ['manchester', 'Manchester', 'United Kingdom', 'Castlefield canals', 'Mills and viaducts over the canals'],
+  ['birmingham', 'Birmingham', 'United Kingdom', 'canal basin', 'Narrowboats in the canal basin'],
+  ['liverpool', 'Liverpool', 'United Kingdom', 'Royal Albert Dock', 'The docks and the Mersey'],
+  ['leeds', 'Leeds', 'United Kingdom', 'Victorian arcades', 'A Victorian street and its arcade'],
+  ['bristol', 'Bristol', 'United Kingdom', 'harbourside', 'Painted houses above the harbour'],
+  ['reading', 'Reading', 'United Kingdom', 'the Thames towpath', 'Willows and rowers on the Thames'],
+  ['aldershot', 'Aldershot', 'United Kingdom', 'a family picnic', 'A Nepali-British family picnic in the park'],
+  ['glasgow', 'Glasgow', 'United Kingdom', 'the Clyde', 'The Finnieston crane on the Clyde'],
+  ['edinburgh', 'Edinburgh', 'United Kingdom', 'castle rock', 'The castle above the gardens'],
+  ['cardiff', 'Cardiff', 'United Kingdom', 'Cardiff Bay', 'The waterfront of Cardiff Bay'],
+  ['belfast', 'Belfast', 'United Kingdom', 'shipyard cranes', 'The shipyard cranes over the Lagan'],
+];
+const CITY_COLOURS = ['#17120f', '#e6bd84', '#070504'];
+const CITY_COLLECTIONS = CITIES.map(([id, city, country, en, sub, extra, aka]) => ({
+  id, name: city, city, country, aka: aka || [], price: CITY_PRICE,
+  sub: `${sub} · free if ${city} is your home city`,
+  designs: [{ id, name: city, en, art: 'plate', src: `assets/cards/city-${id}.webp`, c: CITY_COLOURS },
+    ...(extra || []).map(([xid, name, xen]) => ({ id: xid, name, en: xen, art: 'plate', src: `assets/cards/city-${xid}.webp`, c: CITY_COLOURS }))],
+}));
+/** Cities that have a card, for the sign-up suggestions. */
+export const CARD_CITIES = CITIES.map(([, city]) => city);
+
 // ── Card design collections ───────────────────────────────────────────
 // Each design names its artwork (`art`, drawn in ui/cardart.js) and its colours (`c`). For the three
 // collections c[0] is the ground, which also tints the card's reverse, and c[1] is the metal.
@@ -48,14 +94,7 @@ export const COLLECTIONS = [
     { id: 'gold', name: 'Sunaulo', en: 'golden', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
     { id: 'lapis', name: 'Nilo', en: 'blue', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
     { id: 'ivorym', name: 'Koila', en: 'charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
-  // Cities: one collection per city. A person's home city (given at sign-up) is free; any other city
-  // unlocks with ResPoints. More cities join as their paintings are made, in Nepal and wherever
-  // Resolute runs.
-  { id: 'pokhara', name: 'Pokhara', city: 'Pokhara', country: 'Nepal', sub: 'Phewa lake under the Annapurnas · free if Pokhara is your home city', price: 200, designs: [
-    { id: 'pokhara', name: 'Pokhara', en: 'Phewa lake from the hill', art: 'plate', src: 'assets/cards/city-pokhara.webp', c: ['#1a1418', '#e8c08c', '#08060a'] },
-    { id: 'pokhara-tal', name: 'Phewa Tal', en: 'lakeside at sunset', art: 'plate', src: 'assets/cards/city-pokhara-tal.webp', c: ['#1a1418', '#e8c08c', '#08060a'] }] },
-  { id: 'kathmandu', name: 'Kathmandu', city: 'Kathmandu', country: 'Nepal', sub: 'An old Newar lane at golden hour · free if Kathmandu is your home city', price: 200, designs: [
-    { id: 'kathmandu', name: 'Kathmandu', en: 'old Newar lane', art: 'plate', src: 'assets/cards/city-kathmandu.webp', c: ['#1a0e08', '#e7b071', '#080403'] }] },
+  ...CITY_COLLECTIONS,
   { id: 'monsoon', name: 'Barkha', sub: 'Monsoon: fluid colour, like rain over the valley', price: 300, designs: [
     { id: 'teal', name: 'Taal', en: 'lake', art: 'fluid', c: ['#0f3b3a', '#2fb8a5', '#a3e4d0'] },
     { id: 'indigo', name: 'Aakash', en: 'sky', art: 'fluid', c: ['#1b1440', '#6e5bd6', '#e0a3ff'] },
@@ -65,7 +104,7 @@ export const COLLECTIONS = [
 export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, col: c })));
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
 /** A city's card is free for someone whose home city it is. */
-export const isHomeCity = (col) => !!col.city && col.city.toLowerCase() === homeCity().toLowerCase();
+export const isHomeCity = (col) => { const h = homeCity().trim().toLowerCase(); return !!h && !!col.city && [col.city, ...(col.aka || [])].some((n) => n.toLowerCase() === h); };
 export const unlocked = (col) => col.price === 0 || isHomeCity(col) || store.get('unlocked', []).includes(col.id);
 export function unlock(col) { if (unlocked(col) || !spend(col.price)) return false; store.set('unlocked', [...store.get('unlocked', []), col.id]); return true; }
 export const chosen = () => store.get('carddesign', 'gaun');
