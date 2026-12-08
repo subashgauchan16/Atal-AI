@@ -199,7 +199,7 @@ function studio(root, arg) {
     <div class="cd-dots" aria-hidden="true">${COLLECTIONS.map((c) => `<span class="cd-dg">${c.designs.map((d) => `<i data-dot="${d.id}"></i>`).join('')}</span>`).join('')}</div>
     <div class="cd-acts"></div>
     <p class="cd-note">${icon('info', 's')}Designs for a demonstration card. No card has been issued, and the back shows placeholders, never a real number.</p>
-    <section class="cd-tiers" aria-labelledby="tierT"><h2 id="tierT">Standard, Plus and Premium</h2><p>Every design belongs to a tier. Tap any card below to see it up close.</p>${tierTableHTML()}</section>
+    <section class="cd-tiers" aria-labelledby="tierT"><h2 id="tierT">Standard, Plus and Premium</h2><p>Every design belongs to a tier, and the tier sets your benefits for sending money abroad. Tap any card below to see it up close.</p>${tierTableHTML()}</section>
     <section class="cd-gal" aria-labelledby="galT"><h2 id="galT">Collections</h2>
       ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-t t-${tierOf(c).id}">${esc(tierOf(c).name)}</span><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
         <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${thumb(cardHTML(d, { label: false, lite: true }))}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}

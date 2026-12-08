@@ -102,7 +102,7 @@ export const COLLECTIONS = [
     { id: 'graphite', name: 'Kalo', en: 'black', art: 'dhaka', c: ['#161514', '#cdae74', '#2d2a27', '#7b1d25'] }] },
   { id: 'mandala', name: 'Mandala', sub: 'The Resolute mandala, drawn in fine gold line', price: 500, tier: 'premium',
     story: 'The Resolute seal grown into rings of fine gold line, on black, deep blue or charcoal. The most detailed drawing in the set.',
-    why: 'For a card that feels like an heirloom. In the showcase it carries a slow gold shimmer.', designs: [
+    why: 'For a card that feels like an heirloom, with Premium benefits: no monthly cap on fee-free transfers abroad.', designs: [
     { id: 'gold', name: 'Sunaulo', en: 'golden', art: 'mandala', c: ['#0c0b09', '#dfbd74', '#8d6d33'] },
     { id: 'lapis', name: 'Nilo', en: 'blue', art: 'mandala', c: ['#0a1126', '#e4cf9c', '#8e7946'] },
     { id: 'ivorym', name: 'Koila', en: 'charcoal', art: 'mandala', c: ['#1e1d1b', '#eadfc4', '#978a69'] }] },
@@ -115,24 +115,26 @@ export const COLLECTIONS = [
     { id: 'ember', name: 'Aago', en: 'fire', art: 'fluid', c: ['#2a0f0a', '#e0633a', '#ffcf7a'] }] },
 ];
 // ── Tiers ─────────────────────────────────────────────────────────────
-// Standard, Plus and Premium group the designs by how they are unlocked. A tier changes the look and
-// the showcase animation only: the card, its limits, fees and protections are the same for everyone.
+// Standard, Plus and Premium: each design belongs to a tier, and the tier carries the money benefits
+// (fee-free transfers abroad, exchange, cash abroad). These are a DEMO plan, shown as illustrative:
+// nothing here moves money, and real figures would come from a licensed payments partner.
 export const TIERS = [
-  { id: 'standard', name: 'Standard', price: 'Free', line: 'Yours from day one' },
-  { id: 'plus', name: 'Plus', price: '200–300 pts', line: 'Your cities and the monsoon' },
-  { id: 'premium', name: 'Premium', price: '500 pts', line: 'Fine gold line' },
+  { id: 'standard', name: 'Standard', price: 'Free', line: 'Fee-free transfers abroad to start' },
+  { id: 'plus', name: 'Plus', price: '200–300 pts', line: 'More sent abroad, same-day to Nepal' },
+  { id: 'premium', name: 'Premium', price: '500 pts', line: 'No cap on fee-free transfers' },
 ];
 export const tierOf = (col) => TIERS.find((t) => t.id === col.tier) || TIERS[0];
 /** Rows for the comparison table: [feature, standard, plus, premium]; true and false show as a tick or a dash. */
 export const TIER_ROWS = [
   ['Unlock with', 'Free', '200–300 ResPoints', '500 ResPoints'],
-  ['Collections', 'Gaun, Himal, Dhaka', `${CITIES.length} cities, Barkha`, 'Mandala'],
-  ['Artwork', 'Paintings and weaving', 'City paintings, flowing colour', 'Fine gold line'],
-  ['Showcase', 'Float', 'Float and glow', 'Float and gold shimmer'],
-  ['Home city free', false, true, false],
-  ['Yours to keep', true, true, true],
+  ['Designs', 'Gaun, Himal, Dhaka', `${CITIES.length} cities, Barkha`, 'Mandala'],
+  ['Send abroad with 0% fee', '£1,000 a month', '£5,000 a month', 'No monthly cap'],
+  ['Exchange at the mid-market rate', '£1,000 a month', '£5,000 a month', 'No monthly cap'],
+  ['Free cash withdrawals abroad', '£200 a month', '£400 a month', '£800 a month'],
+  ['Transfers to Nepal arrive', '1–2 working days', 'Same day', 'In minutes'],
+  ['Priority help', false, false, true],
 ];
-export const TIER_NOTE = 'Every tier is the same demonstration card, with the same limits, protections and no fees. Tiers change the design only. ResPoints are demo points with no cash value. Physical cards are planned, not available.';
+export const TIER_NOTE = 'Demo plan: these benefits are illustrative and not live. No money moves in this app. A real version would run through a licensed payments partner, who would set the fees, rates and limits. Amounts are shown in pounds or the same value in your currency. ResPoints are demo points with no cash value.';
 
 /** Every design with its collection attached, in carousel order. */
 export const DESIGNS = COLLECTIONS.flatMap((c) => c.designs.map((d) => ({ ...d, col: c })));

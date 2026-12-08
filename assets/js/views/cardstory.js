@@ -38,7 +38,7 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
   let idx = mod(i), back = document.activeElement, closing = false;
   const wrap = document.createElement('div');
   wrap.className = 'cst';
-  wrap.innerHTML = `<div class="cst-bg" aria-hidden="true"><i class="cst-glow"></i></div>
+  wrap.innerHTML = `<div class="cst-bg" aria-hidden="true"><video class="cst-vid" muted playsinline loop preload="auto" disablepictureinpicture></video><i class="cst-glow"></i></div>
     <section class="cst-sc" role="dialog" aria-modal="true" aria-labelledby="cstH" tabindex="-1">
       <div class="cst-top"><button type="button" class="ib cst-x" data-close aria-label="Close">${icon('x')}</button><span class="cst-tier" data-tier></span></div>
       <div class="cst-stage">
@@ -62,8 +62,17 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
         : '<button class="btn lg gilt" data-use>Use this design</button>';
     return `<div class="cst-acts">${main}<button class="btn lg ghost" data-studio>Open in the studio</button></div>`;
   };
+  // the tier's backdrop: a short silent loop made in Higgsfield (assets/cards/tier-<id>.mp4), the same
+  // motion for every tier with small changes (dust, glow, gold). It cross-fades when the tier changes.
+  const vid = wrap.querySelector('.cst-vid');
+  const setVideo = (id) => {
+    const go = () => { vid.src = `assets/cards/tier-${id}.mp4`; if (!still) vid.play().catch(() => {}); vid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }); };
+    if (!vid.getAttribute('src') || still) { go(); return; }
+    vid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(go, go);
+  };
   const fill = (d) => {
     const c = d.col, t = tierOf(c), sibs = c.designs;
+    if (wrap.dataset.tier !== t.id) setVideo(t.id);
     wrap.dataset.tier = t.id;
     wrap.style.setProperty('--cst-c', d.c?.[1] || '#d8b36f');
     wrap.querySelector('[data-tier]').innerHTML = `${esc(t.name)}<small>${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</small>`;
@@ -72,10 +81,11 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
       <div class="cst-id"><h2 id="cstH">${esc(d.name)}</h2>${d.en ? `<p class="cst-en">${esc(d.en)}</p>` : ''}<p class="cst-col">${esc(c.name)} collection${c.country ? ` · ${esc(c.country)}` : ''} · <b class="t-${t.id}">${esc(t.name)}</b></p></div>
       ${sibs.length > 1 ? `<div class="cst-sib" role="group" aria-label="Other designs in ${esc(c.name)}">${sibs.map((s) => `<button type="button" class="chip ${s.id === d.id ? 'on' : ''}" data-go="${s.id}" ${s.id === d.id ? 'aria-current="true"' : ''}>${esc(s.name)}</button>`).join('')}</div>` : ''}
       ${actions(d)}
+      <div class="cst-ben"><h3>${esc(t.name)} benefits <small>demo</small></h3><ul>${TIER_ROWS.slice(2).map(([f, ...v]) => { const x = v[TIERS.findIndex((q) => q.id === t.id)]; return x === false ? '' : `<li><span>${esc(f)}</span><b>${x === true ? icon('check', 's tt-y') : esc(x)}</b></li>`; }).join('')}</ul></div>
       <div class="cst-txt"><h3>The theme</h3><p>${esc(c.story || c.sub)}</p><h3>Why choose it</h3><p>${esc(c.why || '')}</p></div>
       <h3 class="cst-th">Standard, Plus and Premium</h3>
       ${tierTableHTML(t.id)}`;
-    if (!still) body.querySelectorAll('.cst-id, .cst-sib, .cst-acts, .cst-txt, .cst-th, .tt').forEach((el, j) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 140 + j * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    if (!still) body.querySelectorAll('.cst-id, .cst-sib, .cst-acts, .cst-ben, .cst-txt, .cst-th, .tt').forEach((el, j) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 140 + j * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   };
 
   // the entrance: from the gallery card to the centre, with one full turn on the way
