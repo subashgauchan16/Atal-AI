@@ -38,7 +38,7 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
   let idx = mod(i), back = document.activeElement, closing = false;
   const wrap = document.createElement('div');
   wrap.className = 'cst';
-  wrap.innerHTML = `<div class="cst-bg" aria-hidden="true"><video class="cst-vid" muted playsinline loop preload="auto" disablepictureinpicture></video><i class="cst-glow"></i></div>
+  wrap.innerHTML = `<div class="cst-bg" aria-hidden="true">${TIERS.map((t) => `<video class="cst-vid" data-t="${t.id}" src="assets/cards/tier-${t.id}.mp4" muted playsinline loop preload="auto" disablepictureinpicture></video>`).join('')}<i class="cst-glow"></i></div>
     <section class="cst-sc" role="dialog" aria-modal="true" aria-labelledby="cstH" tabindex="-1">
       <div class="cst-top"><button type="button" class="ib cst-x" data-close aria-label="Close">${icon('x')}</button><span class="cst-tier" data-tier></span></div>
       <div class="cst-stage">
@@ -64,11 +64,17 @@ export function openStory(i, { from = null, onUse, onUnlock, onStudio } = {}) {
   };
   // the tier's backdrop: a short silent loop made in Higgsfield (assets/cards/tier-<id>.mp4), the same
   // motion for every tier with small changes (dust, glow, gold). It cross-fades when the tier changes.
-  const vid = wrap.querySelector('.cst-vid');
+  // All three loops are loaded up front and stacked, so changing tier is a cross-fade between two
+  // videos that are already playing: no black gap while a new file loads.
+  const vids = Object.fromEntries([...wrap.querySelectorAll('.cst-vid')].map((v) => [v.dataset.t, v]));
+  let curVid = null;
   const setVideo = (id) => {
-    const go = () => { vid.src = `assets/cards/tier-${id}.mp4`; if (!still) vid.play().catch(() => {}); vid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }); };
-    if (!vid.getAttribute('src') || still) { go(); return; }
-    vid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(go, go);
+    const next = vids[id], prev = curVid; if (!next || next === prev) return;
+    curVid = next;
+    if (!still) next.play().catch(() => {});
+    next.style.zIndex = '1'; if (prev) prev.style.zIndex = '0';
+    next.animate([{ opacity: prev ? 0 : 0 }, { opacity: 0.9 }], { duration: prev ? 700 : 500, easing: 'ease-in-out', fill: 'forwards' });
+    if (prev) prev.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => { if (curVid !== prev) prev.pause(); }, () => {});
   };
   const fill = (d) => {
     const c = d.col, t = tierOf(c), sibs = c.designs;
