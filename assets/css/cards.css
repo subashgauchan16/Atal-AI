@@ -204,7 +204,7 @@
 .cd-stage.drag { cursor: grabbing; }
 .cd-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gilt-line); border-radius: 16px; }
 .cd-track { position: absolute; inset: 0; } /* flat: cards stack by z-index, so turning planes never slice through each other */
-.cd-card { position: absolute; left: 50%; top: 46%; width: var(--cw); transform-style: preserve-3d; will-change: transform; }
+.cd-card { position: absolute; left: 50%; top: 46%; width: var(--cw); will-change: transform, opacity; } /* flat on purpose: opacity on a 3D-preserving element makes Safari redraw the whole card each frame */
 /* the shade over a card that has left the centre: its own layer, so darkening it repaints nothing */
 .cd-dim { position: absolute; inset: 0; border-radius: 4.4% / 7%; background: #000; opacity: 0; pointer-events: none; will-change: opacity; }
 .cd-dots { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }

@@ -221,6 +221,20 @@ function studio(root, arg) {
   const plates = cards.map((c) => [...c.querySelectorAll('image')].filter((im) => /\.webp$/.test(im.getAttribute('href') || '')).map((im) => { im.dataset.src = im.getAttribute('href'); im.removeAttribute('href'); return im; }));
   const art = (i, on) => put(i, 'a', on ? '1' : '', (v) => { for (const im of plates[i]) v ? im.setAttribute('href', im.dataset.src) : im.removeAttribute('href'); });
   const put = (i, k, v, write) => { if (memo[i][k] !== v) { memo[i][k] = v; write(v); } };
+  /** Where a card sits when it is `d` cards from the centre: its transform, opacity, stacking and shade. */
+  const frame = (d) => {
+    const a = Math.abs(d);
+    // the outer edge recedes, like cards on a drum: side cards turn away from the centre
+    const rot = Math.sign(d) * (Math.min(a, 1) * 42 + Math.max(0, Math.min(a, 2) - 1) * 14), sc = 1 - Math.min(a, 2) * 0.12;
+    const off = Math.sign(d) * (Math.min(a, 1) * 0.62 + Math.max(0, Math.min(a, 2) - 1) * 0.33 + Math.max(0, a - 2) * 0.2);
+    // depth stands in for scale(): the same size on screen, but a pure move in 3D, which Safari
+    // composites without redrawing the card at each new size
+    const z = 1100 - (1100 + Math.min(a, 3) * 95) / sc;
+    return {
+      t: `translate(-50%, -50%) perspective(1100px) translate3d(${(off * W / sc).toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg)`,
+      o: Math.max(0, Math.min(1, (2.45 - a) / 0.9)).toFixed(3), z: String(100 - Math.round(a * 10)), dim: (Math.min(1, a * 0.7) * 0.55).toFixed(3),
+    };
+  };
   const paint = () => {
     const rm = reducedMotion();
     cards.forEach((el, i) => {
@@ -236,23 +250,15 @@ function studio(root, arg) {
       if (a <= 3.5) art(i, true); else if (a > 5) art(i, false);
       put(i, 'v', show ? '' : 'none', (v) => { el.style.display = v; });
       if (!show) return;
-      // the outer edge recedes, like cards on a drum: side cards turn away from the centre
-      const rot = Math.sign(d) * (Math.min(a, 1) * 42 + Math.max(0, Math.min(a, 2) - 1) * 14), sc = 1 - Math.min(a, 2) * 0.12;
-      const off = Math.sign(d) * (Math.min(a, 1) * 0.62 + Math.max(0, Math.min(a, 2) - 1) * 0.33 + Math.max(0, a - 2) * 0.2);
-      // depth stands in for scale(): the same size on screen, but a pure move in 3D, which Safari
-      // composites without redrawing the card at each new size
-      const z = 1100 - (1100 + Math.min(a, 3) * 95) / sc;
-      el.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${(off * W / sc).toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg)`;
-      put(i, 'o', Math.max(0, Math.min(1, (2.45 - a) / 0.9)).toFixed(2), (v) => { el.style.opacity = v; });
-      put(i, 'z', String(100 - Math.round(a * 10)), (v) => { el.style.zIndex = v; });
-      put(i, 'd', (Math.min(1, a * 0.7) * 0.55).toFixed(2), (v) => { dims[i].style.opacity = v; });
+      const f = frame(d);
+      put(i, 't', f.t, (v) => { el.style.transform = v; });
+      put(i, 'o', f.o, (v) => { el.style.opacity = v; });
+      put(i, 'z', f.z, (v) => { el.style.zIndex = v; });
+      put(i, 'd', f.dim, (v) => { dims[i].style.opacity = v; });
       // light: the streak crosses the face as the card passes the centre, and rests where the hero's does
       if ((busy || i !== idx) && a < 1.6) setStreak(vcs[i], Math.max(-0.4, Math.min(1.4, REST.lx - d * 0.75)), Math.max(0, 1 - a) * (REST.lit + (1 - REST.lit) * Math.min(1, a * 3)));
     });
   };
-  // dragging can report the finger more often than the screen refreshes: draw at most once a frame
-  let queued = 0;
-  const schedule = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); };
   const settle = (i) => {
     const prev = idx; idx = mod(i);
     if (prev !== idx && flipped) { cards[prev].querySelector('.vc').classList.remove('flipped'); flipped = false; }
@@ -263,10 +269,52 @@ function studio(root, arg) {
     root.querySelector(`[data-open="${ALL[idx].id}"]`)?.setAttribute('aria-current', 'true');
     head(); actions();
   };
-  /** Go to carousel position `t` (any integer; the card shown is t mod N). */
+  /** Go to carousel position `t` (any integer; the card shown is t mod N).
+   *  SMOOTHNESS: the glide is worked out in advance (the same spring, sampled every 1/60 s) and handed
+   *  to the browser as Web Animations on transform and opacity. Safari then runs it on its compositor
+   *  at the screen's own rate, even where it holds JavaScript frames to 30 a second (inside an
+   *  embedded page, or in Low Power Mode), which is what made the slide feel like 20–30 fps. */
   const go = (t, v = 0) => {
     cancel(); light.release(); busy = true; settle(t);
-    cancel = springTo({ from: x, to: t, v, k: 230, c: 24, onUpdate: (n) => { x = n; paint(); }, onDone: () => { busy = false; x = mod(x); paint(); } });
+    if (reducedMotion() || !cards[0].animate) {
+      cancel = springTo({ from: x, to: t, v, k: 230, c: 24, onUpdate: (n) => { x = n; paint(); }, onDone: () => { busy = false; x = mod(x); paint(); } });
+      return;
+    }
+    const x0 = x, pts = [[0, x0]], dt = 1 / 240; let p = x0, vel = v, time = 0;
+    while (time < 1.6) {
+      for (let s = 0; s < 4; s++) { vel += (-230 * (p - t) - 24 * vel) * dt; p += vel * dt; }
+      time += 4 * dt; pts.push([time, p]);
+      if (Math.abs(p - t) < 0.002 && Math.abs(vel) < 0.02) break;
+    }
+    pts[pts.length - 1][1] = t;
+    const T = time, anims = [], timers = [], opts = { duration: T * 1000, easing: 'linear', fill: 'forwards' };
+    cards.forEach((el, i) => {
+      const d0 = rel(i), ds = pts.map(([, q]) => d0 - (q - x0));
+      if (ds.every((d) => Math.abs(d) > 2.5)) { put(i, 'v', 'none', (v2) => { el.style.display = v2; }); return; }
+      art(i, true); put(i, 'v', '', (v2) => { el.style.display = v2; });
+      const fr = ds.map(frame), off = (j) => pts[j][0] / T;
+      anims.push(el.animate(fr.map((f, j) => ({ transform: f.t, opacity: f.o, offset: off(j) })), opts));
+      anims.push(dims[i].animate(fr.map((f, j) => ({ opacity: f.dim, offset: off(j) })), opts));
+      // stacking changes only as a card passes another: a few timed writes, not an animation, so the
+      // main thread does no work on the frames in between
+      fr.forEach((f, j) => { if (j && f.z !== fr[j - 1].z) timers.push(setTimeout(() => put(i, 'z', f.z, (v2) => { el.style.zIndex = v2; }), pts[j][0] * 1000)); });
+    });
+    let done = false;
+    const finish = (xNow) => {
+      if (done) return; done = true; x = xNow;
+      if (Math.abs(x - t) < 1e-6) { busy = false; x = mod(t); }
+      timers.forEach(clearTimeout); paint(); anims.forEach((a) => a.cancel());
+    };
+    anims[0]?.finished.then(() => finish(t), () => {});
+    if (!anims.length) finish(t);
+    // interrupted by a new touch: stop where the cards are now
+    cancel = () => {
+      if (done) return;
+      const ms = anims[0]?.currentTime ?? T * 1000, s = Math.min(T, ms / 1000);
+      let j = pts.findIndex(([tt]) => tt >= s); if (j < 1) j = Math.max(1, j === -1 ? pts.length - 1 : 1);
+      const [ta, qa] = pts[j - 1], [tb, qb] = pts[j];
+      finish(qa + (qb - qa) * Math.max(0, Math.min(1, (s - ta) / Math.max(1e-6, tb - ta))));
+    };
   };
   const head = () => {
     const d = ALL[idx], c = d.col, txt = `<h1>${esc(c.name)}</h1><p>${esc(c.sub)} · <b>${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `Unlock collection for ${c.price} ResPoints`}</b></p>`;
@@ -290,7 +338,7 @@ function studio(root, arg) {
   stage.addEventListener('pointermove', (e) => {
     if (!stage.classList.contains('drag')) return;
     const dx = e.clientX - sx; if (Math.abs(dx) > 6) moved = true;
-    x = sxIdx - dx / (W * 0.62); schedule(); hist.push([performance.now(), x]); if (hist.length > 6) hist.shift();
+    x = sxIdx - dx / (W * 0.62); paint(); hist.push([performance.now(), x]); if (hist.length > 6) hist.shift();
   });
   const up = () => {
     if (!stage.classList.contains('drag')) return; stage.classList.remove('drag');
