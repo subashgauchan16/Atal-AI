@@ -12,7 +12,8 @@
 // they are never described as payments made with this card.
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
-import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, isHomeCity } from '../services/rewards.js';
+import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, isHomeCity, tierOf } from '../services/rewards.js';
+import { openStory, tierTableHTML } from './cardstory.js';
 import { cardState, setCard, cardRows, cardSpend, LIMITS, CONTROLS } from '../services/cards.js';
 import { cardHTML, setFrozen, setDetails, setLocked } from '../ui/cardart.js';
 import { attachLight, setStreak, REST } from '../ui/cardlight.js';
@@ -198,8 +199,9 @@ function studio(root, arg) {
     <div class="cd-dots" aria-hidden="true">${COLLECTIONS.map((c) => `<span class="cd-dg">${c.designs.map((d) => `<i data-dot="${d.id}"></i>`).join('')}</span>`).join('')}</div>
     <div class="cd-acts"></div>
     <p class="cd-note">${icon('info', 's')}Designs for a demonstration card. No card has been issued, and the back shows placeholders, never a real number.</p>
+    <section class="cd-tiers" aria-labelledby="tierT"><h2 id="tierT">Standard, Plus and Premium</h2><p>Every design belongs to a tier. Tap any card below to see it up close.</p>${tierTableHTML()}</section>
     <section class="cd-gal" aria-labelledby="galT"><h2 id="galT">Collections</h2>
-      ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
+      ${COLLECTIONS.map((c) => `<div class="cg"><div class="cg-h"><b>${esc(c.name)}</b><span class="cg-t t-${tierOf(c).id}">${esc(tierOf(c).name)}</span><span class="cg-p ${unlocked(c) ? (c.price && !isHomeCity(c) ? 'own' : 'free') : ''}">${c.price === 0 ? 'Free' : isHomeCity(c) ? 'Your city · free' : unlocked(c) ? 'Unlocked' : `${c.price} ResPoints`}</span></div><small>${esc(c.sub)}</small>
         <div class="cg-row">${c.designs.map((d) => `<button class="cg-c" data-open="${d.id}" aria-label="${esc(d.name)}, ${esc(c.name)} collection">${thumb(cardHTML(d, { label: false, lite: true }))}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`).join('')}
     </section>
   </div>`;
@@ -357,10 +359,16 @@ function studio(root, arg) {
     if (e.target.closest('[data-back]')) { e.preventDefault(); leave(); return; }
     if (e.target.closest('[data-flip]')) { setFlip(!flipped); return; }
     if (e.target.closest('[data-use]')) { choose(ALL[idx].id); toast(`${ALL[idx].name} is your card design`); actions(); leave(); return; }
-    if (e.target.closest('[data-unlock]')) { unlockSheet(ALL[idx].col, () => { cards.forEach((c, i) => { const open = unlocked(ALL[i].col); setLocked(c.firstElementChild, !open); if (open) c.setAttribute('aria-label', c.getAttribute('aria-label').replace(/, locked$/, '')); }); root.querySelectorAll('.cg-p').forEach((p, i) => { const c = COLLECTIONS[i]; if (c.price && unlocked(c)) { p.textContent = 'Unlocked'; p.classList.add('own'); } }); lastCol = null; head(); actions(); }); return; }
+    if (e.target.closest('[data-unlock]')) { unlockSheet(ALL[idx].col, () => refreshLocks()); return; }
     const g = e.target.closest('[data-open]');
-    if (g) openFromGallery(g, ALL.findIndex((d) => d.id === g.dataset.open));
+    if (g) { const j = ALL.findIndex((d) => d.id === g.dataset.open); openStory(j, {
+      from: g.querySelector('.vc'),
+      onUse: (d) => { choose(d.id); toast(`${d.name} is your card design`); if (ALL[idx].id === d.id) actions(); },
+      onUnlock: (col, done) => unlockSheet(col, () => { refreshLocks(); done(); }),
+      onStudio: (k) => openFromGallery(root.querySelector(`[data-open="${ALL[k].id}"]`), k),
+    }); return; }
   });
+  const refreshLocks = () => { cards.forEach((c, i) => { const open = unlocked(ALL[i].col); setLocked(c.firstElementChild, !open); if (open) c.setAttribute('aria-label', c.getAttribute('aria-label').replace(/, locked$/, '')); }); root.querySelectorAll('.cg-p').forEach((p, i) => { const c = COLLECTIONS[i]; if (c.price && unlocked(c)) { p.textContent = 'Unlocked'; p.classList.add('own'); } }); lastCol = null; head(); actions(); };
   // gallery card → carousel: the same card travels up (shared-element transition where supported)
   const openFromGallery = (btn, i) => {
     const jump = () => { cancel(); light.release(); busy = false; x = i; settle(i); paint(); root.closest('.canvas')?.scrollTo({ top: 0 }); };
@@ -372,7 +380,7 @@ function studio(root, arg) {
   };
   const ro = new ResizeObserver(() => { measure(); paint(); }); ro.observe(stage);
   measure(); settle(idx); paint();
-  return { unmount: () => { cancel(); cancelAnimationFrame(queued); light.destroy(); ro.disconnect(); } };
+  return { unmount: () => { cancel(); light.destroy(); ro.disconnect(); } };
 }
 
 function unlockSheet(col, done) {
