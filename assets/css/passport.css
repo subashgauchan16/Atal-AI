@@ -73,7 +73,10 @@
 .cst-days i { width: 22px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .1); }
 .cst-days i.on { background: var(--gilt); }
 .cst-fine { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
-.pp-sw { cursor: pointer; }
+.pp-sw { cursor: pointer; display: flex; align-items: center; gap: 14px; }
+.pp-sw .tx-t { flex: 1; }
+.pp-sw .tx-t small { white-space: normal; line-height: 1.4; }
+.pp-sw .switch { flex: none; }
 .pp-sh { text-align: center; }
 .pp-shs { display: grid; place-items: center; margin: 4px auto 6px; padding: 10px; border-radius: 18px; background: linear-gradient(160deg, #efe3c8, #e2d1ae); max-width: 240px; }
 .pp-rm.danger { color: var(--bad, #e06a5a); border-color: currentColor; }

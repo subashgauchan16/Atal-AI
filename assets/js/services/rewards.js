@@ -8,6 +8,10 @@
 import { store } from '../lib/dom.js';
 import { isGuest, displayName, settings, homeCity, homeCountryName } from './account.js';
 import { homeCode, fmtIn } from './currency.js';
+
+/** The spend that would earn one point, in the account's currency (Rs 100 is about £0.55; a planned rule). */
+const POINT_UNIT = { NPR: 100, INR: 100, AED: 5, QAR: 5 };
+export const pointUnitText = () => fmtIn(homeCode(), POINT_UNIT[homeCode()] || 1, { dp: 0 });
 import { getFlow, goals } from '../views/cashflow.js';
 
 export const EARN = [
@@ -16,7 +20,7 @@ export const EARN = [
   { id: 'goals', label: 'Set savings goals', pts: 50, per: 'goal', max: 3, icon: 'target', count: () => Math.min(3, goals().length), go: '#insights-goals' },
   { id: 'twostep', label: 'Turn on two-step sign-in', pts: 100, icon: 'lock', done: () => !!settings.twoStep, go: '#settings-security' },
   { id: 'learn', label: 'Finish a learning module', pts: 75, icon: 'guide', planned: true },
-  { id: 'card', label: 'Spend with a Resolute card', pts: 0, rate: '1 point per £1', icon: 'card', planned: true },
+  { id: 'card', label: 'Spend with a Resolute card', pts: 0, get rate() { return `1 point per ${pointUnitText()}`; }, icon: 'card', planned: true },
 ];
 export const NEVER = 'Points are never given for trading, or for how often you trade.';
 

@@ -2,7 +2,7 @@
 // sample partner offers, the way into the Passport, and a Design collection points can unlock.
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
-import { EARN, NEVER, earned, spent, balance, PARTNERS, COLLECTIONS, unlocked } from '../services/rewards.js';
+import { pointUnitText, EARN, NEVER, earned, spent, balance, PARTNERS, COLLECTIONS, unlocked } from '../services/rewards.js';
 import { cardHTML } from '../ui/cardart.js';
 import { openSheet } from '../ui/sheet.js';
 import { store } from '../lib/dom.js';
@@ -47,7 +47,7 @@ export function mount(root) {
     const o = e.target.closest('[data-of]'); if (!o) return;
     const p = PARTNERS.find((x) => x.id === o.dataset.of);
     openSheet({ label: p.name, html: `<div class="cf-dlg"><div class="rw-ofd"><span class="rw-lg lg">${p.id}</span><div><h2 tabindex="-1" data-sh-focus>${esc(p.name)}</h2><small>${esc(p.cat)} · sample partner</small></div><span class="rw-x ${p.boost ? 'boost' : ''}">${p.x}x points</span></div>
-      <p>This is an invented merchant for the prototype. With real partners, paying with a Resolute card would earn ${p.x} points for every £1 here${p.boost ? ', a boosted offer for a limited time' : ''}.</p>
+      <p>This is an invented merchant for the prototype. With real partners, paying with a Resolute card would earn ${p.x} points for every ${esc(pointUnitText())} spent here${p.boost ? ', a boosted offer for a limited time' : ''}.</p>
       <div class="fl-go"><button class="btn lg" data-sh-close>Close</button></div></div>` });
   });
   return {};
