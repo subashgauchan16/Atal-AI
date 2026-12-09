@@ -212,6 +212,9 @@ export function placeEarned(place) {
   return false;
 }
 export const earnedOn = (place) => earnedLog()[place] || '';
+/** Every recorded day and every earned date, keyed by place: for the monthly recap. */
+export const dayRecord = () => ({ ...dayLog() });
+export const earnedRecord = () => ({ ...earnedLog() });
 
 // ── Passport stamps and privacy ───────────────────────────────────────
 // A stamp marks a place you live in or have used the card in. The passport is private by default; any

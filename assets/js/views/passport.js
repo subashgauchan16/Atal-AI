@@ -8,6 +8,8 @@ import { MAP } from '../ui/worldmap.js';
 import { stampSVG, stampDate, haptic } from '../ui/stamp.js';
 import { playUnlock } from '../ui/unlock.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
+import { openAsk } from '../ui/asksheet.js';
+import { openRecap } from '../ui/recap.js';
 import { reducedMotion } from '../ui/spring.js';
 import { cardHTML } from '../ui/cardart.js';
 import { displayName, initials, isGuest, homeCity } from '../services/account.js';
@@ -29,6 +31,8 @@ export function mount(root) {
   root.addEventListener('click', async (e) => {
     const f = e.target.closest('[data-focus]'); if (f) { focus = f.dataset.focus; root.querySelectorAll('[data-focus]').forEach((b) => b.setAttribute('aria-pressed', String(b === f))); zoom(root, focus); return; }
     const s = e.target.closest('[data-stamp]'); if (s) { stampSheet(s.dataset.stamp, () => draw()); return; }
+    if (e.target.closest('[data-pp-ask]')) { openAsk(); return; }
+    if (e.target.closest('[data-recap]')) { openRecap(); return; }
     const d = e.target.closest('[data-day]');
     if (d) {
       const place = d.dataset.day, was = placeEarned(place); addDemoDay(place);
@@ -68,6 +72,7 @@ function page(cover = false) {
       ${cover ? '<div class="pp-cover" aria-hidden="true"><div class="pp-cv-in"><img src="assets/brand/emblem-256.png" alt="" width="92" height="92"><b>RESOLUTE</b><span>PASSPORT</span></div></div>' : ''}
     </section>
 
+    <button type="button" class="pp-recap" data-recap><span class="ic">${icon('star', 's')}</span><span><b>Your ${esc(new Date().toLocaleDateString('en-GB', { month: 'long' }))} recap</b><small>Places, stamps and transfers this month. Private to you.</small></span>${icon('chevr', 's')}</button>
     <section class="pp-sec pp-map" aria-labelledby="ppMapH">
       <div class="sec-h"><h2 id="ppMapH">Your map</h2><span class="tag">${visible.length} place${visible.length === 1 ? '' : 's'}</span></div>
       <div class="pp-mapbox">${mapSVG(visible)}</div>
@@ -85,7 +90,7 @@ function page(cover = false) {
     </section>
 
     <section class="pp-sec" aria-labelledby="ppStH">
-      <div class="sec-h"><h2 id="ppStH">Stamps</h2><small class="pp-tip">Tap a stamp to hide or remove it</small></div>
+      <div class="sec-h"><h2 id="ppStH">Stamps</h2><button type="button" class="chip pp-ask" data-pp-ask>${icon('chats', 's')}Ask about my Passport</button></div><p class="pp-tip">Tap a stamp to see its story, hide it or remove it.</p>
       ${st.length ? `<div class="pp-stamps">${st.map((s) => `<button type="button" class="pp-st ${s.hidden ? 'hid' : ''}" data-stamp="${esc(s.place)}" aria-label="${esc(s.name)}${s.hidden ? ', hidden' : ''}">${stampSVG({ place: s.place, country: COUNTRY_OF(s.place), name: s.name, sub: s.city ? s.country : 'Country', date: s.date, note: s.resident ? 'Resident' : s.earned ? 'Card earned' : `${Math.min(s.days, DAYS)} of ${DAYS} days`, size: 132 })}${s.hidden ? `<span class="pp-hid">${icon('eye', 's')}Hidden</span>` : ''}</button>`).join('')}</div>`
         : `<div class="empty-s"><span class="empty-i">${icon('globe')}</span><b>No stamps yet</b><p>Your home appears here once you add it to your profile, and places you use your card in join it.</p></div>`}
     </section>

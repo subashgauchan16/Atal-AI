@@ -14,6 +14,7 @@ import { card, acts, work } from './quickask.js';
 import { moves } from '../views/invest.js';
 import { openTxn } from './money.js';
 import { openSheet, closeSheet } from './sheet.js';
+import { stamps, privileges, passportPublic, DAYS } from '../services/rewards.js';
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-reduce-motion');
 const gbp = (n, d = 2) => fmtHome(n, { dp: d }); // the person's own currency
@@ -52,6 +53,7 @@ export function screenContext() {
     rewards: { label: 'Rewards', icon: 'star', prompts: ['How do I earn ResPoints?', 'What can points buy?', 'How does the Passport work?'] },
     cards: { label: 'Cards', icon: 'card', prompts: ['What is a virtual card?', 'How do I unlock a card design?', 'Is this a real card?'] },
     invest: { label: 'Invest', icon: 'markets', prompts: ['How is the FTSE 100 today?', 'How is Gold today?', 'What moved today and why?'] },
+    passport: { label: 'Passport', icon: 'globe', prompts: ['Which stamps am I close to?', 'What privileges do I have?', 'Who can see my Passport?'] },
   };
   return C[r] || { label: 'Resolute AI', icon: 'chats', prompts: ['Where did my money go?', 'How is the FTSE 100 today?', 'What do my goals need?'] };
 }
@@ -136,6 +138,7 @@ export function openAsk({ ctx = screenContext(), q = '', brief = null, transitio
     if (ctx?.txn) a = /this|regular|payment|what is/.test(t) ? txnAnswer(t, ctx.txn) : null;
     if (!a && ctx?.demo) a = demoAnswer(t, ctx.demo);
     if (!a && /what moved|moved today/.test(t)) { const ms = moves(3); a = { src: 'Sample market data', topic: 'What moved today', ev: 'computed', text: ms.map((m) => m.text.split(': ')[0] + '.').join(' ') + ' Ranked by how unusual each move was for that instrument.', card: { type: 'list', rows: ms.map((m) => [m.i.name, `${m.q.pct >= 0 ? '+' : '−'}${Math.abs(m.q.pct).toFixed(2)}%`]) }, actions: [{ label: 'Open Invest', go: '#invest' }] }; }
+    if (!a) a = passportAnswer(t);
     if (!a) for (const [re, x] of FAQ) if (re.test(t)) { a = { src: 'Resolute', ev: 'interp', ...x }; break; }
     a ||= answer(text);
     log.push({ me: true, text }, { a, done: false });
@@ -166,4 +169,36 @@ export function openAsk({ ctx = screenContext(), q = '', brief = null, transitio
     },
     onClose() { clearTimeout(timer); },
   });
+}
+
+// Questions about the person's own Passport, answered from what this browser holds: stamps, days and
+// privileges. It works on every AI plan, because a plan never decides privileges or what you can see
+// of your own record. Nothing here suggests spending: progress is counted in days, never amounts.
+function passportAnswer(t) {
+  if (!/passport|stamp|privilege|perk|what do i get|close to|nearly earn|who can see|hidden/.test(t)) return null;
+  if (!/\b(my|i|am i|do i|me)\b|close|who can see|hidden/.test(t)) return null; // general "how does it work" stays with the FAQ
+  const st = stamps(), act = [{ label: 'Open Passport', go: '#passport' }];
+  const base = { src: 'Your Passport', ev: 'computed', actions: act };
+  if (/close|nearly|next|almost|progress/.test(t)) {
+    const open = st.filter((s) => !s.earned && !s.resident && s.days > 0).sort((a, b) => b.days - a.days);
+    if (!open.length) return { ...base, topic: 'Stamps in progress', text: `No stamps are part-way. A place joins your Passport the first day you use your card there, and its card is yours after ${DAYS} separate days. Any amount counts, even one coffee.` };
+    const top = open[0];
+    return { ...base, topic: 'Stamps in progress', text: `${top.name} is closest: ${top.days} of ${DAYS} days.${open.length > 1 ? ` ${open.length - 1} other place${open.length > 2 ? 's are' : ' is'} part-way too.` : ''} Days are counted, never amounts, so there is nothing to spend towards.`,
+      card: { type: 'list', rows: open.map((s) => [s.name, `${s.days} of ${DAYS} days`]) } };
+  }
+  if (/who can see|private|public|hidden|share/.test(t)) {
+    const hid = st.filter((s) => s.hidden).length;
+    return { ...base, topic: 'Who can see your Passport', text: `${passportPublic() ? 'Sharing is allowed, but sharing itself is not built yet, so nobody else can see it today.' : 'Only you: your Passport is private.'} ${hid ? `${hid} stamp${hid === 1 ? ' is' : 's are'} hidden and would never be shared.` : 'No stamps are hidden.'} In this prototype everything stays in this browser.` };
+  }
+  if (/privilege|perk|what do i get|benefit/.test(t)) {
+    const pv = privileges(), q = pv.filter((p) => t.includes(p.name.toLowerCase()));
+    const list = q.length ? q : pv;
+    if (!list.length) return { ...base, topic: 'Your privileges', text: `None yet. Privileges come with an earned place: where you live, or somewhere you have used your card on ${DAYS} separate days. They are proposed benefits, not yet confirmed with partners.` };
+    return { ...base, topic: 'Your privileges', text: `From ${list.map((p) => p.name).join(' and ')}. These are illustrative: proposed with partners, not confirmed. They stay yours whichever card design you use, and no AI plan changes them.`,
+      card: { type: 'list', rows: list.flatMap((p) => p.perks.map((k) => [k, p.name])) } };
+  }
+  const earned = st.filter((s) => s.earned || s.resident).length;
+  if (!st.length) return { ...base, topic: 'Your Passport', text: 'It is empty for now. Your home appears once it is in your profile, and places you use your card in join it.' };
+  return { ...base, topic: 'Your Passport', text: `${st.length} stamp${st.length === 1 ? '' : 's'}, ${earned} earned. It is ${passportPublic() ? 'set to allow sharing (not built yet)' : 'private'}.`,
+    card: { type: 'list', rows: st.map((s) => [s.name, s.resident ? 'Home' : s.earned ? 'Earned' : `${s.days} of ${DAYS} days`]) } };
 }
