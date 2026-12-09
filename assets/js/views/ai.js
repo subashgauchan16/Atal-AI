@@ -29,7 +29,7 @@ export function mount(root) {
   root.innerHTML = `<div class="page ai-pg">
     <header class="ai-hero">
       <div class="ai-md" aria-hidden="true">${mandalaSVG({ size: 420, r0: 70, id: 'aim' })}</div>
-      <span class="ai-face ai-sprite" role="img" aria-label="Resolute AI"><span class="ai-sprite-fb">${avatarHTML('resolute', { size: 104, label: 'Resolute AI' })}</span><span class="ai-sprite-gl" data-sprite aria-hidden="true"></span></span>
+      <span class="ai-face ai-look">${avatarHTML('resolute', { size: 104, label: 'Resolute AI' })}</span>
       <h1>${firstName() ? `How can I help, ${esc(firstName())}?` : 'How can I help?'}</h1>
       <p>Ask about your money, a market or a money question. Every figure shows its working.</p>
       <a class="ai-plan" href="#plans">${icon('star', 's')}<span>${esc(aiPlan().name)} · ${esc(rqLabel(m))}</span><b>${aiPlan().id === 'plus' ? 'Manage' : 'See AI Plus'}</b></a>
@@ -66,19 +66,24 @@ export function mount(root) {
     const q = e.target.closest('[data-q]'); if (q) startResearch(q.dataset.q);
   });
   if (!matchMedia('(max-width: 900px)').matches) setTimeout(() => $('#p-ai')?.focus({ preventScroll: true }), 50);
-  // Cobalt Sprite (Originkit), loaded only on this page: React and the component come in one bundle,
-  // so Home and the money screens stay light. The avatar shows until it is ready, and stays if WebGL
-  // or the bundle is not available.
-  let stopSprite = null, gone = false;
-  const spot = root.querySelector('[data-sprite]');
-  if (spot) import('../vendor/originkit.js').then(({ mountResoluteSprite }) => {
-    if (gone) return;
-    // Resolute's copy of Originkit's Cobalt Sprite (components/originkit/cobalt-sprite-resolute.tsx):
-    // no glass bubble, the RQ robot's dark visor with cream eyes, Resolute gold, a warm glow.
-    stopSprite = mountResoluteSprite(spot, { background: '#070706', scale: 100, follow: 'page', reach: 5, capsule: 'none', visor: true,
-      spriteColor: '#B98A3E', visorColor: '#1A140C', glassTint: '#F3D9A6',
-      advanced: { roll: 0, restX: 0, restY: 4, maxTurn: 24, eyeGap: 40, eyeLength: 20, eyeWidth: 15, eyeColor: '#FFF4DA', glow: 70, gloss: 90 } });
-    requestAnimationFrame(() => spot.closest('.ai-sprite')?.classList.add('on'));
-  }).catch(() => {});
-  return { unmount: () => { gone = true; stopSprite?.(); } };
+  // The RQ avatar watches you: its eyes follow the pointer or finger and its head tilts a little
+  // toward it, then settle back. Two transforms, written once a frame at most; nothing with reduced motion.
+  const face = root.querySelector('.ai-look .rqa'), eyes = face?.querySelector('.rqa-eyes'), head = face?.querySelector('svg');
+  let raf = 0, px = 0, py = 0, idle = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-reduce-motion');
+  const look = () => {
+    raf = 0; if (!face) return;
+    const r = face.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = Math.max(-1, Math.min(1, (px - cx) / 260)), dy = Math.max(-1, Math.min(1, (py - cy) / 260));
+    eyes.style.transform = `translate(${(dx * 6).toFixed(2)}px, ${(dy * 5).toFixed(2)}px)`;
+    head.style.transform = `perspective(400px) rotateY(${(dx * 12).toFixed(2)}deg) rotateX(${(-dy * 10).toFixed(2)}deg)`;
+  };
+  const onMove = (e) => { px = e.clientX; py = e.clientY; clearTimeout(idle); idle = setTimeout(rest, 2200); if (!raf) raf = requestAnimationFrame(look); };
+  const rest = () => { if (eyes) eyes.style.transform = ''; if (head) head.style.transform = ''; };
+  if (face && !still) {
+    head.style.transition = 'transform .5s cubic-bezier(.2,.8,.2,1)';
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('pointerdown', onMove, { passive: true });
+  }
+  return { unmount: () => { removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onMove); clearTimeout(idle); cancelAnimationFrame(raf); } };
 }
