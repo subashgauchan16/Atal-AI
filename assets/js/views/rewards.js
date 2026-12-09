@@ -5,6 +5,8 @@ import { renderTop } from '../ui/shell.js';
 import { EARN, NEVER, earned, spent, balance, PARTNERS, COLLECTIONS, unlocked } from '../services/rewards.js';
 import { cardHTML } from '../ui/cardart.js';
 import { openSheet } from '../ui/sheet.js';
+import { store } from '../lib/dom.js';
+import { mountOk } from '../ui/originkit.js';
 
 export function mount(root) {
   renderTop({ left: '<b>Rewards</b>', finance: true });
@@ -13,7 +15,7 @@ export function mount(root) {
   root.innerHTML = `<div class="page rw">
     <header class="rw-hd">
       <span class="rw-k">ResPoints</span>
-      <b class="rw-bal num">${bal.toLocaleString('en-GB')}</b>
+      <b class="rw-bal num" data-rw-bal><span class="rw-bal-t">${bal.toLocaleString('en-GB')}</span></b>
       <span class="rw-s">${earned()} earned · ${spent()} spent · <span class="tag sim">Demo points, no cash value</span></span>
     </header>
 
@@ -40,6 +42,7 @@ export function mount(root) {
   </div>`;
   const pg = root.querySelector('.rw-pages');
   pg.addEventListener('scroll', () => { const k = Math.round(pg.scrollLeft / pg.clientWidth); root.querySelectorAll('.rw-dots i').forEach((d, i) => d.classList.toggle('on', i === k)); }, { passive: true });
+  rollBalance(root, bal);
   root.addEventListener('click', (e) => {
     const o = e.target.closest('[data-of]'); if (!o) return;
     const p = PARTNERS.find((x) => x.id === o.dataset.of);
@@ -48,4 +51,23 @@ export function mount(root) {
       <div class="fl-go"><button class="btn lg" data-sh-close>Close</button></div></div>` });
   });
   return {};
+}
+
+// The balance rolls like an odometer (Originkit's Rolling Counter, Resolute display copy) from the
+// figure last seen here to the figure now. The plain number stays until the counter is ready.
+function rollBalance(root, bal) {
+  const el = root.querySelector('[data-rw-bal]'); if (!el) return;
+  const from = Math.max(0, +store.get('rw_seen', 0) || 0), cs = getComputedStyle(el);
+  const slot = document.createElement('span'); slot.className = 'rw-bal-ok'; slot.hidden = true; el.append(slot);
+  const count = (value) => ({ value, min: 0, max: 999999999 });
+  mountOk('counter', slot, {
+    display: true, places: String(Math.max(bal, from, 1)).length, label: `${bal.toLocaleString('en-GB')} ResPoints`,
+    count: count(from), theme: 'dark', textColor: cs.color, scale: 100, corner: 0, sound: false, soundVolume: 0, onChange() {},
+    font: { fontFamily: 'Red Hat Display', fontWeight: 700, fontSize: parseFloat(cs.fontSize), letterSpacing: '-0.03em' },
+    motion: { bounce: 40, stagger: 70, blur: 50 },
+  }).then((h) => {
+    if (!h) { slot.remove(); return; }
+    el.querySelector('.rw-bal-t').hidden = true; slot.hidden = false; store.set('rw_seen', bal);
+    if (from !== bal) setTimeout(() => h.update({ count: count(bal) }), 300);
+  });
 }

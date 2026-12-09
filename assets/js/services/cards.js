@@ -8,9 +8,11 @@
 import { store } from '../lib/dom.js';
 import { emit, log } from '../state.js';
 import { getFlow, isSpend } from '../views/cashflow.js';
+import { home, homeCode, fmtHome } from './currency.js';
 
 const DEFAULTS = { frozen: false, limit: 1500, online: true, contactless: true, atm: true };
-export const LIMITS = [500, 1000, 1500, 2500, 5000];
+/** Monthly limit choices in the person's own currency (a rupee account gets rupee-sized limits). */
+export const limitOptions = () => home().limits || [500, 1000, 1500, 2500, 5000];
 export const CONTROLS = [
   { id: 'online', label: 'Online payments', sub: 'Websites, apps and subscriptions', icon: 'globe' },
   { id: 'contactless', label: 'Contactless', sub: 'Tap to pay in shops', icon: 'nfc' },
@@ -18,13 +20,18 @@ export const CONTROLS = [
 ];
 const LABEL = { online: 'Online payments', contactless: 'Contactless', atm: 'Cash machine withdrawals' };
 
-export const cardState = () => ({ ...DEFAULTS, ...store.get('card', {}) });
+export function cardState() {
+  const st = { ...DEFAULTS, ...store.get('card', {}) }, opts = limitOptions();
+  // A limit set in another currency (or before limits followed the currency) falls back to the middle choice.
+  if (st.limitCur !== homeCode() || !opts.includes(st.limit)) st.limit = opts[2];
+  return st;
+}
 
 export function setCard(patch) {
-  const next = { ...cardState(), ...patch };
+  const next = { ...cardState(), ...patch, limitCur: homeCode() };
   store.set('card', next);
   if ('frozen' in patch) log({ level: 'ok', title: next.frozen ? 'Demo card frozen' : 'Demo card unfrozen', detail: 'Simulated in this browser · no card provider connected' });
-  else if ('limit' in patch) log({ level: 'ok', title: 'Demo card limit changed', detail: `£${next.limit.toLocaleString('en-GB')} a month · simulated` });
+  else if ('limit' in patch) log({ level: 'ok', title: 'Demo card limit changed', detail: `${fmtHome(next.limit, { dp: 0 })} a month · simulated` });
   else for (const k of Object.keys(patch)) if (LABEL[k]) log({ level: 'ok', title: `${LABEL[k]} ${next[k] ? 'on' : 'off'}`, detail: 'Demo card control · simulated' });
   emit('cards');
   return next;

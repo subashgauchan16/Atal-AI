@@ -5,6 +5,7 @@ import { mandalaSVG } from '../ui/mandala.js';
 import { EMAIL_RE, signIn, createAccount, startGuest, passwordScore, settings } from '../services/account.js';
 import { CURRENCIES, codeForCountry, setHome, homeCode } from '../services/currency.js';
 import { cityCountry, COUNTRIES, citiesIn } from '../services/rewards.js';
+import { mountOk, OK_FONT } from '../ui/originkit.js';
 
 let host = null, done = null, mode = 'signin', pending = null, lastEmail = '';
 
@@ -113,8 +114,28 @@ function render() {
     <div class="au-mark"><img src="assets/brand/emblem-96.png" alt="" width="40" height="40"><span>Resolute <b>AI</b><small class="au-pw">Powered by Resolute Quant</small></span></div>
     ${view()}</div>
     <footer class="au-foot">Resolute AI by Resolute Quant · Research and education, not financial advice</footer></main>`;
+  if (mode === 'code') enhanceCode();
   if (matchMedia('(pointer: coarse)').matches) return;
   setTimeout(() => { const f = host?.querySelector('[data-d="0"]') || [...(host?.querySelectorAll('.au-form input.input') || [])].find((i) => !i.value) || host?.querySelector('.au-form input'); f?.focus({ preventScroll: true }); }, 30);
+}
+
+// The code boxes become Originkit's One Time Code (Resolute copy) once it loads; the six plain
+// boxes stay underneath as the form's fields, so submitting and the fallback work exactly as before.
+// The capsule says "Accepted (demo)", not "Verified": the prototype checks the format only.
+function enhanceCode() {
+  const box = host.querySelector('.au-code'); if (!box) return;
+  const slot = document.createElement('div'); slot.className = 'au-otc'; slot.hidden = true; box.after(slot);
+  mountOk('otc', slot, {
+    length: '6', answer: 'accept', code: '', theme: 'dark', background: 'transparent', okText: 'Accepted (demo)',
+    corner: 12, gap: 8, cellWidth: 42, cellHeight: 52, scale: 100,
+    font: { fontFamily: OK_FONT, fontWeight: 600, fontSize: 22, lineHeight: '1em', letterSpacing: '0em' },
+    interaction: { autoFocus: !matchMedia('(pointer: coarse)').matches, pressReset: true, shake: 5, checkTime: 0.42 },
+    onComplete: (code) => {
+      [...code].forEach((d, k) => { const i = host.querySelector(`[data-d="${k}"]`); if (i) i.value = d; });
+      host.querySelector('#code-e').textContent = '';
+      setTimeout(() => host.querySelector('[data-form="code"]')?.requestSubmit(), 700);
+    },
+  }).then((h) => { if (!h) { slot.remove(); return; } box.hidden = true; slot.hidden = false; });
 }
 
 const val = (id) => host.querySelector('#' + id)?.value.trim() || '';
@@ -165,7 +186,7 @@ function onSubmit(ev) {
   if (f === 'code') {
     const code = [...host.querySelectorAll('[data-d]')].map((i) => i.value).join('');
     if (!/^\d{6}$/.test(code)) { host.querySelector('#code-e').textContent = 'Enter all 6 digits.'; host.querySelector('[data-d]:placeholder-shown, [data-d]')?.focus(); return; }
-    busy(go, 'Verifying…', () => { signIn({ email: pending.email }); finish('Signed in'); });
+    busy(go, 'Signing in…', () => { signIn({ email: pending.email }); finish('Signed in'); });
   }
 }
 

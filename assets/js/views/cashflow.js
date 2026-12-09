@@ -3,7 +3,7 @@
 // plan a tuition or medical payment from Nepal. Deterministic: no model, no network. The statement is
 // read in this tab's memory only and is gone when you leave the page. Guidance, not advice.
 import { $, esc, icon, toast, store } from '../lib/dom.js';
-import { fmtHome } from '../services/currency.js';
+import { fmtHome, home } from '../services/currency.js';
 import { renderTop } from '../ui/shell.js';
 import { emit } from '../state.js';
 import { enabled } from '../services/plugins.js';
@@ -237,7 +237,7 @@ function flowBody() {
     <section class="cf-sec"><div class="m-h">Debts and what clearing them takes</div>
       ${a.debtsFound.length ? `<p class="st-p">Repayments found in the statement. Add the balance and interest rate from each statement to see how long the current payment takes.</p>
       <div class="scrollx"><table class="tbl cf-tbl"><thead><tr><th>Payment</th><th>Type</th><th>A month</th><th>Balance owed</th><th>APR %</th><th>At this payment</th></tr></thead><tbody>${a.debtsFound.map((d) => { const s = debts[d.key] || {}, p = s.bal ? payoff(s.bal, s.apr || 0, d.perMonth) : null;
-        return `<tr><td><b>${esc(label(d.key))}</b></td><td>${esc(CATS[d.cat][0])}</td><td class="num">${gbp(d.perMonth, 2)}</td><td><input class="input sm" type="number" min="0" step="10" inputmode="decimal" data-debt="${esc(d.key)}" data-f="bal" value="${s.bal ?? ''}" placeholder="£" aria-label="Balance owed on ${esc(label(d.key))}"></td><td><input class="input sm" type="number" min="0" step="0.1" inputmode="decimal" data-debt="${esc(d.key)}" data-f="apr" value="${s.apr ?? ''}" placeholder="%" aria-label="APR on ${esc(label(d.key))}"></td>
+        return `<tr><td><b>${esc(label(d.key))}</b></td><td>${esc(CATS[d.cat][0])}</td><td class="num">${gbp(d.perMonth, 2)}</td><td><input class="input sm" type="number" min="0" step="10" inputmode="decimal" data-debt="${esc(d.key)}" data-f="bal" value="${s.bal ?? ''}" placeholder="${esc(home().sym.trim())}" aria-label="Balance owed on ${esc(label(d.key))}"></td><td><input class="input sm" type="number" min="0" step="0.1" inputmode="decimal" data-debt="${esc(d.key)}" data-f="apr" value="${s.apr ?? ''}" placeholder="%" aria-label="APR on ${esc(label(d.key))}"></td>
           <td>${!p ? '<span class="ink4">Add the balance</span>' : p.never ? `<span class="down">Never clears: interest is ${gbp(p.minPay, 2)} a month</span>` : `<b>${p.months} months</b> <small class="ink4">${gbp(p.interest)} interest</small>`}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="note-line">${icon('info', 's')}Months = −ln(1 − r × balance ÷ payment) ÷ ln(1 + r), with r = APR ÷ 12. Assumes the rate and payment stay the same and nothing new is borrowed.</p>` : '<p class="st-p">No loan, card or buy-now-pay-later repayments found. If one was missed, set its category below.</p>'}
     </section>
@@ -270,14 +270,14 @@ function goalsBody() {
   return `<p class="st-p">Cash goals with a date: a deposit, fees, a trip home, a buffer. Saved on this device only.</p>
     <form class="mt-form cf-gf" id="cfGoal" novalidate>
       <div class="field"><label for="gName">Goal</label><input class="input" id="gName" maxlength="40" placeholder="e.g. Tuition, January" required></div>
-      <div class="field"><label for="gT">Target</label><div class="mt-in"><span>£</span><input class="input" id="gT" type="number" min="1" step="50" inputmode="decimal" required></div></div>
-      <div class="field"><label for="gS">Saved so far</label><div class="mt-in"><span>£</span><input class="input" id="gS" type="number" min="0" step="50" inputmode="decimal" value="0"></div></div>
+      <div class="field"><label for="gT">Target</label><div class="mt-in"><span>${esc(home().sym.trim())}</span><input class="input" id="gT" type="number" min="1" step="50" inputmode="decimal" required></div></div>
+      <div class="field"><label for="gS">Saved so far</label><div class="mt-in"><span>${esc(home().sym.trim())}</span><input class="input" id="gS" type="number" min="0" step="50" inputmode="decimal" value="0"></div></div>
       <div class="field"><label for="gBy">By</label><input class="input" id="gBy" type="date" required min="${new Date(Date.now() + 864e5).toISOString().slice(0, 10)}"></div>
       <button class="btn gilt" type="submit">${icon('plus', 's')}Add goal</button>
     </form>
     ${rows.length ? `<div class="cf-goals">${rows.map((g) => `<div class="cf-goal"><div><b>${esc(g.name)}</b><small class="ink4">${gbp(g.saved)} of ${gbp(g.target)} · by ${new Date(g.by).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small><div class="pl-bar"><i style="width:${Math.min(100, g.saved / g.target * 100)}%"></i></div></div><div class="cf-gn"><b class="num">${gbp(g.perMonth)}</b><small class="ink4">a month for ${g.months} month${g.months === 1 ? '' : 's'}</small></div><button class="ib sm" data-goal-del="${g.id}" aria-label="Remove ${esc(g.name)}">${icon('trash', 's')}</button></div>`).join('')}</div>
       <div class="mt-res ${total > spare ? 'bad' : ''}"><span>All goals together need</span><b class="num">${gbp(total)} a month</b><small>${a ? `Your statement leaves ${gbp(a.net)} a month` : `You said you can set aside ${gbp(spare)} a month`}: ${total > spare ? `short by ${gbp(total - spare)}. Move a date later, lower a target, or find the gap in Cash flow.` : `${gbp(spare - total)} to spare.`}</small></div>
-      ${a ? '' : `<div class="field" style="max-width:260px;margin-top:10px"><label for="cfSpare">You can set aside each month</label><div class="mt-in"><span>£</span><input class="input" id="cfSpare" type="number" min="0" step="25" value="${spare}"></div></div>`}
+      ${a ? '' : `<div class="field" style="max-width:260px;margin-top:10px"><label for="cfSpare">You can set aside each month</label><div class="mt-in"><span>${esc(home().sym.trim())}</span><input class="input" id="cfSpare" type="number" min="0" step="25" value="${spare}"></div></div>`}
       ${work(rows.map((g) => [g.name, `(${gbp(g.target)} − ${gbp(g.saved)}) ÷ ${g.months} months`, gbp(g.perMonth)]))}`
       : '<p class="st-p ink4" style="margin-top:14px">No goals yet.</p>'}
     <p class="note-line">${icon('info', 's')}Cash goals only. Whether to invest towards a goal depends on your circumstances; Resolute AI doesn't make personal investment recommendations.</p>`;

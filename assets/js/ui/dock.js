@@ -4,6 +4,7 @@
 // Phones: small names under the icons and a gentle swell under the thumb. Wider screens: hover
 // tips and the full swell, beside the sidebar.
 import { openRequests } from '../services/payments.js';
+import { mountOk } from './originkit.js';
 
 const TAB_OF = { insights: 'home', cashflow: 'home', money: 'home', alerts: 'home', markets: 'invest', asset: 'invest', forecasts: 'invest', cards: 'rewards', passport: 'rewards', chat: 'ai', library: 'ai' };
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -37,9 +38,13 @@ export function syncDock(name) {
   host = document.createElement('div');
   host.id = 'dock';
   document.body.appendChild(host);
-  import('../vendor/originkit.js').then(({ mountResoluteDock }) => {
-    dock = mountResoluteDock(host, props());
+  // The plain tab bar shows until the dock is ready; the dock loads once the page is idle, so it never
+  // holds up the first screen.
+  const go = () => mountOk('dock', host, props()).then((h) => {
+    if (!h) { host.remove(); loading = false; return; }
+    dock = h;
     document.documentElement.classList.add('has-dock');
     phone.addEventListener('change', () => dock.update(props()));
-  }).catch(() => { host.remove(); });
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300);
 }

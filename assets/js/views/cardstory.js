@@ -8,6 +8,8 @@
 import { esc, icon } from '../lib/dom.js';
 import { DESIGNS, unlocked, chosen, KINDS, kindOf, statusOf, balance, countryBy, DAYS, placeOf, placeName, daysIn, residentOf, addDemoDay, placeEarned, MILESTONES, milestoneMet, markMilestoneDemo, PRIVILEGE_NOTE } from '../services/rewards.js';
 import { playUnlock } from '../ui/unlock.js';
+import { openSheet } from '../ui/sheet.js';
+import { mountOk } from '../ui/originkit.js';
 import { cardHTML } from '../ui/cardart.js';
 import { attachLight } from '../ui/cardlight.js';
 import { reducedMotion } from '../ui/spring.js';
@@ -87,6 +89,7 @@ export function openStory(i, { list = DESIGNS, from = null, onUse, onUnlock, onS
         <div class="cst-way"><span class="cst-wn">${met ? icon('check', 's') : icon('star', 's')}</span><div><b>${esc(m.label)}</b><small>${Math.min(a, b)} of ${b} ${esc(unit)}</small>
           <span class="cst-bar" role="progressbar" aria-label="${esc(m.label)}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${Math.min(a, b)}"><i style="width:${met ? 100 : Math.min(100, (a / b) * 100).toFixed(1)}%"></i></span>
           ${met ? '' : `<button type="button" class="btn sm ghost cst-demo" data-demo-mile>${icon('eye', 's')}Preview it as earned (demo)</button>`}</div></div>
+        <button type="button" class="btn sm ghost cst-holo" data-holo>${icon('wand', 's')}See the metal finish</button>
         <p class="cst-fine">Signature cards reward time and good habits, never amounts spent. They cannot be bought.</p></div>`;
     }
     return open(c) ? '' : `<div class="cst-ways"><h3>Unlock with ResPoints</h3><div class="cst-way"><span class="cst-wn">${icon('star', 's')}</span><div><b>${c.price} ResPoints</b><small>You have ${balance()}. Points come from everyday actions in Rewards, never from trading.</small></div></div></div>`;
@@ -210,6 +213,7 @@ export function openStory(i, { list = DESIGNS, from = null, onUse, onUnlock, onS
       if (!was && placeEarned(p)) { onEarn?.(d.col); playUnlock({ design: d, place: p }).then(() => fill(ALL[idx], true)); return; }
       fill(d, true); return;
     }
+    if (e.target.closest('[data-holo]')) { showMetal(ALL[idx]); return; }
     if (e.target.closest('[data-demo-mile]')) { const d = ALL[idx]; markMilestoneDemo(d.col); onEarn?.(d.col); playUnlock({ design: d }).then(() => fill(ALL[idx], true)); return; }
     if (e.target.closest('[data-unlock]')) { onUnlock?.(ALL[idx].col, () => fill(ALL[idx])); return; }
     if (e.target.closest('[data-studio]')) { const j = idx; from = null; close().then(() => onStudio?.(j)); }
@@ -225,4 +229,26 @@ export function openStory(i, { list = DESIGNS, from = null, onUse, onUnlock, onS
   enter();
   sc.focus({ preventScroll: true });
   return { close };
+}
+
+// A Signature card's planned metal finish: the card front in holographic brushed metal that tilts
+// with the finger (Originkit's Holo Card Dispenser, used as delivered). The picture is this app's own
+// card artwork, rendered to assets/cards/holo-<id>.webp; no outside image is used.
+function showMetal(d) {
+  openSheet({
+    label: `${d.name} in metal`, cls: 'shs-holo',
+    html: `<div class="cf-dlg ho-dlg"><h2 tabindex="-1" data-sh-focus>${esc(d.name)} in metal</h2>
+      <div class="ho-stage" data-holo-stage><img src="assets/cards/holo-${esc(d.id)}.webp" alt="" class="ho-flat"></div>
+      <p class="ho-n">Move your finger or pointer over the card to catch the light; tap it for a pass of foil.</p>
+      <p class="cst-fine">Concept: Signature cards are planned in metal. The finish shown is an illustration, not the final card.</p>
+      <div class="fl-go"><button class="btn lg ghost" data-sh-close>Close</button></div></div>`,
+    onMount(b) {
+      const stage = b.querySelector('[data-holo-stage]');
+      mountOk('holo', stage, {
+        image: { src: `assets/cards/holo-${d.id}.webp`, alt: `${d.name} card` }, background: 'transparent',
+        metal: 46, foilStrength: 60, scale: 96, speed: 50, style: { minWidth: 0, minHeight: 0 },
+        advanced: { cardRadius: 16, shadowOpacity: 60, glitter: 30 },
+      }).then((h) => { if (h) stage.querySelector('.ho-flat')?.remove(); });
+    },
+  });
 }

@@ -14,7 +14,7 @@ import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
 import { COLLECTIONS, DESIGNS as ALL, designById, unlocked, unlock, chosen, choose, balance, COUNTRIES, countryBy, homeCountry, lineup, KINDS, kindOf, statusOf, stamps } from '../services/rewards.js';
 import { openStory, collectionsHTML } from './cardstory.js';
-import { cardState, setCard, cardRows, cardSpend, LIMITS, CONTROLS } from '../services/cards.js';
+import { cardState, setCard, cardRows, cardSpend, limitOptions, CONTROLS } from '../services/cards.js';
 import { cardHTML, setFrozen, setDetails, setLocked } from '../ui/cardart.js';
 import { attachLight, setStreak, REST } from '../ui/cardlight.js';
 import { goWithCard } from '../ui/cardnav.js';
@@ -160,7 +160,7 @@ function limitSheet() {
   const st = cardState(), sp = cardSpend(); let pick = st.limit;
   openSheet({ label: 'Monthly limit', html: `<div class="cf-dlg"><h2 tabindex="-1" data-sh-focus>Monthly limit</h2>
     <p>The most this card could spend in a month. This is a simulation: no card has been issued, so nothing is blocked.</p>
-    <div class="lm-opts" role="radiogroup" aria-label="Monthly limit">${LIMITS.map((v) => `<button type="button" class="lm-o" role="radio" aria-checked="${v === pick}" data-v="${v}"><b class="num">${money(v, { dp: 0 })}</b><small>${sp ? `${Math.round((sp.total / v) * 100)}% used in ${esc(sp.monthName)}` : 'a month'}</small></button>`).join('')}</div>
+    <div class="lm-opts" role="radiogroup" aria-label="Monthly limit">${limitOptions().map((v) => `<button type="button" class="lm-o" role="radio" aria-checked="${v === pick}" data-v="${v}"><b class="num">${money(v, { dp: 0 })}</b><small>${sp ? `${Math.round((sp.total / v) * 100)}% used in ${esc(sp.monthName)}` : 'a month'}</small></button>`).join('')}</div>
     <div class="fl-go"><button class="btn lg gilt" data-save>Set limit</button><button class="btn lg ghost" data-sh-close>Cancel</button></div></div>`,
     onMount(b) {
       const opts = [...b.querySelectorAll('.lm-o')];

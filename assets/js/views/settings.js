@@ -1,5 +1,6 @@
 // Settings: account, security, assistant defaults, appearance, notifications, data and privacy.
 // Each control says plainly when it only takes effect once the account server or RQ models are live.
+import { enhanceSegs } from '../ui/okseg.js';
 import { $, esc, icon, toast, store, saveFile } from '../lib/dom.js';
 import { state, allAgents, saveComposer, emit } from '../state.js';
 import { RQ_MODELS, rqLabel, EFFORT, RISK_PROFILES, EDITIONS, READS } from '../services/sample-data.js';
@@ -103,6 +104,7 @@ function render() {
       <nav class="st-nav" aria-label="Settings sections">${SECTIONS.map(([id, l, ic]) => `<button type="button" data-sec="${id}" ${sec === id ? 'aria-current="page"' : ''}>${icon(ic, 's')}<span>${l}</span></button>`).join('')}</nav>
       <div class="st-body">${body()}</div>
     </div></div>`;
+  enhanceSegs(root);
 }
 
 function device() {

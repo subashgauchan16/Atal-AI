@@ -1,6 +1,7 @@
 // Add money, Send and Request: step-by-step flows in a bottom sheet. Each step validates before moving
 // on, the review step shows everything that will happen, and the last step reports the real outcome.
 // With the demo provider that outcome is always "demo recorded, no money moved", and every screen says so.
+import { mountOk } from './originkit.js';
 import { esc, icon, toast, copyText } from '../lib/dom.js';
 import { emit } from '../state.js';
 import { firstName } from '../services/account.js';
@@ -101,6 +102,7 @@ export function openFlow(kind, preset = {}) {
       <div class="fl-big num">${amt}</div>${kind === 'send' && r.toCcy && r.toCcy !== r.ccy ? (r.toPence == null ? `<p class="fl-help">They would receive ${esc(cur(r.toCcy).name)} (${r.toCcy}) at the provider’s rate.</p>` : `<p class="fl-help">They would receive about ${esc(fmtIn(r.toCcy, r.toPence / 100))} (${r.toCcy}) at the reference rate.</p>`) : ''}
       <p>${kind === 'request' ? 'Status: <b>requested, not received</b>. You can cancel it from Payments.' : '<b>No money moved.</b> With a licensed provider connected, this is where the real status would appear: pending, completed or failed.'}</p>
       ${share ? `<div class="fl-share"><p>${esc(share)}</p><button class="btn sm" data-copy="${esc(share)}">${icon('copy', 's')}Copy message</button></div>` : ''}
+      ${share ? `<div class="fl-qr" data-qr hidden><div class="fl-qr-c" data-qr-c></div><p>Scan to read the request message. It is text only, not a payment link: nothing can be paid from it.</p></div>` : ''}
       <p class="fl-help">Reference ${esc(r.id)} · ${new Date(r.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · demo record in this browser</p></div>
       <div class="fl-go"><button class="btn lg gilt" data-sh-close>Done</button><a class="btn lg ghost" href="#payments" data-sh-close>View in Payments</a></div>`;
   };
@@ -109,6 +111,7 @@ export function openFlow(kind, preset = {}) {
     const last = f.done || f.fail;
     body.innerHTML = `<div class="fl fl-${kind}">${head()}<div class="fl-b">${last ? outcome() : screens[kind][f.step]() + err(f.error)}</div>
       ${last ? '' : `<div class="fl-go"><button class="btn lg gilt" data-next ${f.busy ? 'disabled aria-busy="true"' : ''}>${f.busy ? '<span class="fl-spin" aria-hidden="true"></span>Recording…' : esc(actionLabel())}</button><button class="btn lg ghost" data-sh-close>Cancel</button></div>`}</div>`;
+    if (f.done && kind === 'request') showQR(body, f.done);
     if (focus) {
       const t = body.querySelector('[aria-invalid="true"]') || body.querySelector('.fl-b input');
       (t && !last ? t : body.querySelector('h2'))?.focus({ preventScroll: true });
@@ -167,4 +170,17 @@ export function openFlow(kind, preset = {}) {
     },
     onClose() { if (f.done) toast(kind === 'request' ? 'Request saved in Payments' : 'Demo recorded in Payments'); },
   });
+}
+
+// The request's message as a QR code that builds itself out of its button (Originkit's QR Code
+// Assemble, used as delivered). It encodes the same plain sentence as "Copy message", which says it
+// is a prototype and not a payment link, so a phone that scans it shows words and offers no payment.
+function showQR(body, r) {
+  const wrap = body.querySelector('[data-qr]'), c = body.querySelector('[data-qr-c]'); if (!wrap || !c) return;
+  const text = body.querySelector('[data-copy]')?.dataset.copy; if (!text) return;
+  mountOk('qr', c, {
+    text, variant: 'fan', theme: 'light', background: '#F6EEDC', color: '#17130B', size: 380, speed: 50, spread: 50,
+    showButton: true, loop: false, tint: true, style: { minWidth: 0, minHeight: 0 },
+    advanced: { buttonFill: '#17130B', buttonBorder: '#3A3326', glyphColor: '#E6D2A4', trailColor: '#B4A585', particleColor: '#8C7B58' },
+  }).then((h) => { if (h) wrap.hidden = false; });
 }

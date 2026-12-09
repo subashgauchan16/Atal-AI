@@ -146,3 +146,20 @@ html.has-dock .tabbar { display: none !important; }
   html.has-dock .canvas { padding-bottom: 120px; }
 }
 @media (max-width: 900px) { html.has-dock .canvas { padding-bottom: 104px; } }
+
+/* ── Originkit components (assets/js/ui/originkit.js) ───────────────────────────────────────── */
+/* Each sits over or replaces a plain version that stays until it has loaded. */
+.au-code[hidden], .fl-qr[hidden] { display: none; }
+.au-otc { height: 64px; display: flex; justify-content: center; }
+.au-otc > div { max-width: 100%; }
+.rw-bal-ok { display: inline-block; margin: -0.27em 0; }
+.rw-bal-ok > div { width: auto !important; height: auto !important; }
+.ok-seg-w { position: relative; display: inline-block; vertical-align: middle; }
+.ok-seg { position: absolute; z-index: 1; }
+.fl-qr { margin: 14px 0 4px; display: grid; gap: 8px; justify-items: center; }
+.fl-qr-c { width: min(100%, 300px); aspect-ratio: 300 / 360; border-radius: 18px; overflow: hidden; background: #F6EEDC; }
+.fl-qr p { margin: 0; font-size: var(--t-12); color: var(--ink-3); text-align: center; max-width: 34ch; }
+.cst-holo { margin: 10px 0 2px; }
+.ho-stage { position: relative; width: 100%; aspect-ratio: 480 / 340; margin: 8px 0; display: grid; place-items: center; }
+.ho-flat { width: 78%; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
+.ho-n { margin: 0 0 6px; font-size: var(--t-13); color: var(--ink-2); text-align: center; }

@@ -34,6 +34,7 @@ import * as passport from './views/passport.js';
 import { initChrome } from './ui/chrome.js';
 import { showOnboarding } from './views/onboarding.js';
 import { initQuickAsk, syncTabbar } from './ui/quickask.js';
+import { sweepOk } from './ui/originkit.js';
 import { syncDock } from './ui/dock.js';
 import { initSegThumbs } from './ui/segthumb.js';
 import { closeSheet } from './ui/sheet.js';
@@ -75,7 +76,7 @@ function route() {
   host.className = 'view';
   canvas.replaceChildren(host);
   const v = VIEWS[state.route.name];
-  try { current = v.mount(host, state.route.arg) || {}; stagger(host); }
+  try { current = v.mount(host, state.route.arg) || {}; stagger(host); sweepOk(); }
   catch (e) {
     console.error(e);
     host.innerHTML = `<div class="home"><div class="callout err" role="alert"><div><strong>This section failed to load.</strong>Reload the page. The error is in the browser console.</div></div></div>`;
