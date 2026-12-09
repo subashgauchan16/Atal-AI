@@ -134,3 +134,15 @@
 .ai-sprite-gl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); mask-image: radial-gradient(closest-side, #000 82%, transparent); opacity: 0; transition: opacity .6s ease; }
 .ai-sprite.on .ai-sprite-gl { opacity: 1; }
 .ai-sprite.on .ai-sprite-fb { opacity: 0; transition: opacity .4s ease; }
+
+/* The Resolute dock (ui/dock.js): fixed to the bottom on every screen size. Only the bar itself takes
+   taps; the frame around it lets them through to the page. */
+#dock { position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 56; display: flex; justify-content: center; pointer-events: none; }
+#dock div { pointer-events: none; }
+#dock [role="toolbar"], #dock [role="toolbar"] * { pointer-events: auto; }
+html.has-dock .tabbar { display: none !important; }
+@media (min-width: 901px) {
+  #dock { left: var(--side-w, 0px); }
+  html.has-dock .canvas { padding-bottom: 120px; }
+}
+@media (max-width: 900px) { html.has-dock .canvas { padding-bottom: 104px; } }

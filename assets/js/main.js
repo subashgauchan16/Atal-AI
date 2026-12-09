@@ -34,6 +34,7 @@ import * as passport from './views/passport.js';
 import { initChrome } from './ui/chrome.js';
 import { showOnboarding } from './views/onboarding.js';
 import { initQuickAsk, syncTabbar } from './ui/quickask.js';
+import { syncDock } from './ui/dock.js';
 import { initSegThumbs } from './ui/segthumb.js';
 import { closeSheet } from './ui/sheet.js';
 import { showAuth } from './views/auth.js';
@@ -68,6 +69,7 @@ function route() {
   $('#layer').innerHTML = '';
   renderSide();
   syncTabbar(document.getElementById('tabbar'), state.route.name);
+  syncDock(state.route.name);
   document.body.dataset.route = state.route.name;
   const host = document.createElement('div');
   host.className = 'view';

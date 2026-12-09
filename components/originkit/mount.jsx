@@ -19,3 +19,16 @@ export function mountResoluteSprite(el, props = {}) {
     root.render(createElement(ResoluteSprite, props))
     return () => root.unmount()
 }
+
+// Resolute's dock (magnetic-dock-resolute.tsx): returns { update(props), unmount() } so the app can
+// move the highlight and the badge on every route change without rebuilding it.
+import ResoluteDock from "./magnetic-dock-resolute.tsx"
+export function mountResoluteDock(el, props = {}) {
+    const root = createRoot(el)
+    let cur = props
+    root.render(createElement(ResoluteDock, cur))
+    return {
+        update(next) { cur = { ...cur, ...next }; root.render(createElement(ResoluteDock, cur)) },
+        unmount() { root.unmount() },
+    }
+}
