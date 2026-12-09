@@ -74,7 +74,7 @@ export function openFlow(kind, preset = {}) {
       () => `${amountField(`Amount to send to ${f.name}`)}<div data-recv>${receiveLine()}</div><label class="fl-lbl" for="flRef">Reference <small>optional</small></label><input class="input fl-in" id="flRef" data-k="ref" maxlength="18" autocomplete="off" value="${esc(f.ref)}" placeholder="What it’s for">`,
       () => { const d = DESTS.find((x) => x.id === f.dest), a = checkAmount(f.amount, ccy), to = toCcy();
         const recv = to === ccy ? esc(fmtIn(to, a.pounds)) : f.rate && !f.rate.none ? `about ${esc(fmtIn(to, a.pounds * f.rate.rate))}` : `in ${to}, at the provider’s rate`;
-        return `<div class="fl-big num">${gbpP(a.pence, '', ccy)}</div><div class="fl-rows">${row('You send', `${esc(gbpP(a.pence, '', ccy))} <small>${ccy}</small>`)}${row('They receive', `${recv} <small>${to}</small>`, 'fl-row-hi')}${to !== ccy && f.rate && !f.rate.none ? row('Rate', `1 ${ccy} = ${f.rate.rate.toFixed(4)} ${to} <small>reference</small>`) : ''}${row('To', esc(f.name))}${row('Account', esc(d.name) + (masked() ? `<br><small class="num">${esc(masked())}</small>` : ''))}${f.ref ? row('Reference', esc(f.ref)) : ''}${row('Fee', 'Shown by the provider when live')}${row('Arrives', 'Usually within seconds when live')}</div>
+        return `<div class="fl-big num">${gbpP(a.pence, '', ccy)}</div><div class="fl-rows">${row('You send', `${esc(gbpP(a.pence, '', ccy))} <small>${ccy}</small>`)}${row('They receive', `${recv} <small>${to}</small>`, 'fl-row-hi')}${to !== ccy && f.rate && !f.rate.none ? row('Rate', `1 ${ccy} = ${f.rate.rate.toFixed(4)} ${to} <small>reference</small>`) : ''}${row('To', esc(f.name))}${row('Account', esc(d.name) + (masked() ? `<br><small class="num">${esc(masked())}</small>` : ''))}${f.ref ? row('Reference', esc(f.ref)) : ''}${to !== ccy && f.rate && !f.rate.none ? row('Fee', '0% <span class="tag">Proposed</span>') : row('Fee', 'Shown by the provider when live')}${row('Arrives', 'Usually within seconds when live')}</div>${to !== ccy && f.rate && !f.rate.none && a.ok ? costBreakdown(a.pounds, f.rate.rate, ccy, to) : ''}
           <p class="fl-warn">${icon('shield', 's')}When live, the provider checks the name against the account before you confirm. Money sent to the wrong person is hard to get back.</p>${banner}`; },
     ],
     request: [
@@ -183,4 +183,26 @@ function showQR(body, r) {
     showButton: true, loop: false, tint: true, style: { minWidth: 0, minHeight: 0 },
     advanced: { buttonFill: '#17130B', buttonBorder: '#3A3326', glyphColor: '#E6D2A4', trailColor: '#B4A585', particleColor: '#8C7B58' },
   }).then((h) => { if (h) wrap.hidden = false; });
+}
+
+// What sending abroad costs, made visible. Resolute's proposed promise is no transfer fee and no
+// markup on the reference rate; the bars show what the same transfer would deliver if a fee were
+// hidden in the rate. The 2% and 4% rows are worked examples, not quotes from any named provider.
+function costBreakdown(amount, rate, from, to) {
+  const fair = amount * rate;
+  const lines = [
+    { k: 'Resolute (proposed)', m: 0, hi: true },
+    { k: 'Example: 2% markup in the rate', m: 0.02 },
+    { k: 'Example: 4% markup in the rate', m: 0.04 },
+  ];
+  const bar = (l) => {
+    const got = fair * (1 - l.m), lost = fair - got;
+    return `<li class="fx-l${l.hi ? ' hi' : ''}"><div class="fx-t"><span>${esc(l.k)}</span><b class="num">${esc(fmtIn(to, got))}</b></div>
+      <div class="fx-b" aria-hidden="true"><i style="width:${((1 - l.m - 0.85) / 0.15 * 100).toFixed(1)}%"></i></div>
+      <small>${l.m ? `${esc(fmtIn(to, lost))} less arrives (about ${esc(fmtIn(from, amount * l.m, { dp: 0 }))} of yours)` : 'No fee, no markup: the reference rate as it is'}</small></li>`;
+  };
+  return `<section class="fx-cost" aria-labelledby="fxH"><h4 id="fxH">What this transfer costs</h4>
+    <div class="fl-rows">${row('Transfer fee', `${esc(fmtIn(from, 0))} <small>0%</small>`)}${row('Rate markup', '0% <small>reference rate</small>')}${row('Total you pay', esc(fmtIn(from, amount)))}</div>
+    <ul class="fx-ls">${lines.map(bar).join('')}</ul>
+    <p class="fl-help">Illustrative: 0% is a proposed Resolute promise, not a live price. The markup rows are worked examples showing how a fee hidden in an exchange rate reduces what arrives; the bars start at 85% so the gap is visible. A licensed provider would confirm the exact rate and fee before you pay.</p></section>`;
 }

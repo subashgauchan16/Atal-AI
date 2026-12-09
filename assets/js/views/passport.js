@@ -5,13 +5,13 @@
 import { esc, icon, toast } from '../lib/dom.js';
 import { renderTop } from '../ui/shell.js';
 import { MAP } from '../ui/worldmap.js';
-import { stampSVG, stampDate } from '../ui/stamp.js';
+import { stampSVG, stampDate, haptic } from '../ui/stamp.js';
 import { playUnlock } from '../ui/unlock.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
 import { reducedMotion } from '../ui/spring.js';
 import { cardHTML } from '../ui/cardart.js';
 import { displayName, initials, isGuest, homeCity } from '../services/account.js';
-import { COLLECTIONS, COUNTRIES, COMING, DAYS, stamps, privileges, placeOf, placeName, daysIn, placeEarned, addDemoDay, hideStamp, removeStamp,
+import { COLLECTIONS, COUNTRIES, COMING, DAYS, stamps, privileges, placeOf, placeName, daysIn, daysOf, earnedOn, placeEarned, addDemoDay, hideStamp, removeStamp,
   passportPublic, setPassportPublic, memberSince, homeCountry, unlocked, kindOf, PRIVILEGE_NOTE } from '../services/rewards.js';
 
 const COUNTRY_OF = (place) => (place.length === 2 ? place : COUNTRIES.find((c) => c.name === COLLECTIONS.find((x) => x.id === place)?.country)?.id || 'np');
@@ -156,20 +156,37 @@ function openBook(root) {
   root.querySelectorAll('.pp-sec').forEach((el, j) => el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 900 + j * 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
 }
 
+// A stamp's story: the stamp pressed onto the page, the design behind it, the days that earned it
+// and what it gives, then the controls to hide or remove it. Nothing here asks for spending: days are
+// counted, never amounts, and privileges are marked illustrative until partners confirm them.
 function stampSheet(place, redraw) {
   const s = stamps().find((x) => x.place === place); if (!s) return;
   const col = COLLECTIONS.find((c) => c.kind === 'passport' && placeOf(c) === place);
+  const d0 = col?.designs[0], days = daysOf(place), perks = col?.perks || [];
+  const art = d0?.src ? `<img src="${esc(d0.src.replace('assets/cards/', 'assets/cards/thumb/'))}" alt="" class="pp-art" loading="lazy">` : '';
+  const steps = [];
+  if (s.resident) steps.push({ on: true, t: 'Home', d: `Your home from sign-up${memberSince() ? `, ${stampDate(memberSince())}` : ''}` });
+  days.forEach((iso, k) => steps.push({ on: true, t: `Day ${k + 1}`, d: `Card used here · ${stampDate(iso)} <small class="tag">Demo day</small>` }));
+  if (!s.resident && !s.earned) for (let k = days.length; k < DAYS; k++) steps.push({ on: false, t: `Day ${k + 1}`, d: 'Any day you use the card here. Any amount counts.' });
+  if (s.earned) steps.push({ on: true, gold: true, t: 'Earned', d: `${d0 ? `The ${esc(d0.name)} card is yours` : 'Earned'}${earnedOn(place) ? ` · ${stampDate(earnedOn(place))}` : ''}` });
   openSheet({ label: `${s.name} stamp`, html: `<div class="cf-dlg pp-sh">
-    <div class="pp-shs">${stampSVG({ place: s.place, country: COUNTRY_OF(s.place), name: s.name, sub: s.city ? s.country : 'Country', date: s.date, note: s.resident ? 'Resident' : s.earned ? 'Card earned' : `${Math.min(s.days, DAYS)} of ${DAYS} days`, size: 190 })}</div>
+    <div class="pp-shs pp-press">${stampSVG({ place: s.place, country: COUNTRY_OF(s.place), name: s.name, sub: s.city ? s.country : 'Country', date: s.date, note: s.resident ? 'Resident' : s.earned ? 'Card earned' : `${Math.min(s.days, DAYS)} of ${DAYS} days`, size: 190 })}</div>
     <h2 tabindex="-1" data-sh-focus>${esc(s.name)}</h2>
-    <p>${s.resident ? 'Your home, from sign-up.' : `${s.days} day${s.days === 1 ? '' : 's'} of card use recorded.`} ${s.earned && col ? `The ${esc(col.designs[0].name)} card is yours.` : ''}</p>
+    <p class="pp-sub">${esc(s.city ? s.country : 'Country stamp')}${col?.collection ? ` · ${esc(col.collection)}` : ''}</p>
+    ${col?.story ? `<section class="pp-story">${art}<div><h3>The design</h3><p>${esc(col.story)}</p></div></section>` : ''}
+    <section class="pp-jr" aria-label="How this stamp was earned"><h3>Your days here</h3>
+      <ol>${steps.map((x) => `<li class="${x.on ? 'on' : ''}${x.gold ? ' gold' : ''}"><b>${esc(x.t)}</b><span>${x.d}</span></li>`).join('')}</ol></section>
+    ${perks.length ? `<section class="pp-pk"><h3>What it gives <span class="tag">Illustrative</span></h3>
+      <ul>${perks.map((k) => `<li class="${s.earned ? 'on' : ''}">${icon(s.earned ? 'check' : 'lock', 's')}${esc(k)}</li>`).join('')}</ul>
+      <p class="pp-fine">${s.earned ? 'Yours while you hold this stamp' : 'Opens once the stamp is earned'}. Proposed benefits, not confirmed with partners; they never depend on your AI plan.</p></section>` : ''}
     <div class="fl-go">
-      ${col ? `<a class="btn lg gilt" href="#cards-${esc(col.designs[0].id)}" data-sh-close>See the card</a>` : ''}
+      ${col ? `<a class="btn lg gilt" href="#cards-${esc(d0.id)}" data-sh-close>See the card</a>` : ''}
       <button class="btn lg ghost" data-hide>${s.hidden ? 'Show this stamp' : 'Hide this stamp'}</button>
       ${s.resident ? '' : '<button class="btn lg ghost pp-rm" data-rm>Remove this stamp</button>'}
     </div>
     <p class="pp-fine">${s.resident ? 'A home stamp follows your profile. Change your home city in your profile to change it.' : 'Removing deletes the record of days in this place. A card you earned stays yours.'}</p></div>`,
     onMount(b) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) haptic();
       b.querySelector('[data-hide]')?.addEventListener('click', () => { hideStamp(place, !s.hidden); closeSheet(); toast(s.hidden ? 'Stamp shown' : 'Stamp hidden'); redraw(); });
       const rm = b.querySelector('[data-rm]');
       rm?.addEventListener('click', () => {

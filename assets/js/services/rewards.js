@@ -194,6 +194,8 @@ export const placeName = (place) => { const c = COLLECTIONS.find((x) => x.city &
 const dayLog = () => store.get('pp_days', {});
 export const daysIn = (place) => (dayLog()[place] || []).length;
 export const firstDay = (place) => (dayLog()[place] || [])[0] || '';
+/** The recorded days in a place, oldest first (ISO dates). */
+export const daysOf = (place) => [...(dayLog()[place] || [])].sort();
 /** Record one more day of (demo) card use in a place; returns the new count. A city day also counts for its country. */
 export function addDemoDay(place) {
   const m = dayLog(), add = (k) => { const l = m[k] || []; const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - l.length * 2); const iso = d.toISOString().slice(0, 10); if (!l.includes(iso)) l.unshift(iso); m[k] = l; };
